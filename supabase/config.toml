@@ -1,0 +1,7 @@
+project_id = "transporte-escolar"
+
+# O sistema tem login próprio (CPF e PIN), por isso a função recebe pedidos sem o login do Supabase.
+[functions.transporte]
+enabled = true
+verify_jwt = false
+entrypoint = "./functions/transporte/index.js"

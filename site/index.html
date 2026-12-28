@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data: https://site.bomjesus.rn.gov.br https://tile.openstreetmap.org; connect-src 'self' https://*.supabase.co wss://*.supabase.co http://localhost:* ws://localhost:*; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'self'">
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#0b477d">
+<title>Transporte Escolar</title>
+<link rel="icon" href="icone.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icone-apple.png">
+<meta name="apple-mobile-web-app-title" content="Transporte">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="stylesheet" href="estilo.css">
+<script src="config.js"></script>
+<script src="tela.js" type="module"></script>
+</head>
+<body>
+<div id="rede" role="alert" hidden>Sem internet. As alterações não serão salvas.</div>
+<div id="app"></div>
+<div id="msg" role="status" aria-live="polite" hidden></div>
+<dialog id="folha" aria-labelledby="folha-titulo"></dialog>
+<noscript>Este sistema precisa de JavaScript ativado.</noscript>
+</body>
+</html>
