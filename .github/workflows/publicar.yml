@@ -4,6 +4,8 @@ name: Publicar
 on:
   push:
     branches: [main]
+        # Só publica quando muda algo que vai para o ar.
+    paths: ["site/**", "supabase/**", ".github/workflows/publicar.yml"]
   workflow_dispatch:
 
 permissions:
