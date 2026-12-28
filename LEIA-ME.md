@@ -1,4 +1,8 @@
-# Transporte Escolar: GitHub + Supabase
+# TRILHUS: GitHub + Supabase
+
+Gestão e mobilidade escolar
+
+O nome interno `transporte` (função e esquema do banco) foi mantido: trocá-lo desligaria o que já está publicado.
 
 - **GitHub** guarda o código e publica as telas (pasta `site`).
 - **Supabase** guarda os dados (`supabase/migrations`) e roda o servidor (`supabase/functions/transporte`).
@@ -43,6 +47,10 @@ Nunca escreva esses valores nos arquivos nem envie por mensagem.
 1. O endereço do sistema aparece em **Settings > Pages**, no formato `https://seu-usuario.github.io/nome-do-repositorio/`.
 2. Abra logo após publicar, informe o `CODIGO_INSTALACAO` e crie o acesso da administração.
 
+## Demonstração
+
+`site/demo.html` abre no endereço do sistema com `demo.html` no final. Roda inteira no navegador, com pessoas fictícias e ônibus simulado: não usa o Supabase, não lê nem grava nada do sistema de verdade e volta ao início quando a página é fechada. Para tirar do ar, apague o arquivo no GitHub.
+
 ## Rastreamento do ônibus
 
 **Como funciona.** O motorista escolhe a viagem de hoje (turno e ida ou volta) e toca em **Iniciar rastreamento**. O celular envia a posição na hora e depois a cada 30 segundos. Quem está na lista daquela viagem vê o ônibus em **Ônibus**; a administração vê em **Viagens > Ver no mapa** e pode encerrar.
@@ -85,6 +93,7 @@ Se o ônibus só aparecer ao tocar em **Atualizar agora**, falta o segredo `CHAV
 
 ## Bom saber
 
+- **Aluno fora do prazo:** a administração inclui em Viagens, no dia escolhido, no botão **Incluir aluno**. Vale só para aquele dia e o aluno é avisado.
 - **Nunca envie a pasta `dados`** do sistema de computador para o GitHub. Esta pasta não tem nenhum dado.
 - **Os dados começam vazios.** Os cadastros do computador não são copiados.
 - **Pausa no plano gratuito:** o Supabase pausa projetos com pouca atividade por uma semana. O sistema se movimenta a cada 5 minutos, o que deve evitar a pausa, mas isso não é garantido. Se acontecer, reative no painel do Supabase.

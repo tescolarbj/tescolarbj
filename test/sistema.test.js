@@ -78,6 +78,31 @@ test("aluno e administração veem o mesmo", async t => {
   assert.match((await adm("GET", "/api/admin/uso.csv?de=2026-12-01&ate=2026-12-31")).j, /"Ana";"UFRN";"Aluno";"2";"2"/);
 });
 
+test("administração inclui o aluno depois do prazo", async t => {
+  const { s, adm, novo, conta } = await montar(t, "2026-12-21T14:20:00-03:00"), a = await novo("Ana", CPF[1]), D = "2026-12-21";
+  const inc = (o, quem = adm) => quem("POST", "/api/admin/incluir", { id: a.id, dia: D, ...o });
+  assert.equal((await a("POST", "/api/programar", prog([D], { ida: "Noturno" }))).s, 409, "o aluno não consegue");
+  assert.equal((await inc({ ida: "Noturno" }, a)).s, 403, "só a administração inclui");
+  assert.equal((await inc({})).s, 400);
+  assert.equal((await inc({ ida: "Vespertino" })).s, 400, "turno fora do cadastro");
+  assert.equal((await inc({ ida: "Noturno", dia: "2026-12-18" })).s, 400, "passado");
+  assert.equal((await inc({ ida: "Noturno", dia: "2026-12-25" })).s, 409, "feriado");
+  ok(await inc({ ida: "Noturno" }));
+  assert.deepEqual([await conta(D, "Noturno"), await conta(D, "Noturno", "volta")], [1, 0]);
+  ok(await inc({ volta: "Noturno" }));
+  assert.deepEqual([await conta(D, "Noturno"), await conta(D, "Noturno", "volta")], [1, 1], "mantém a ida");
+  assert.equal((await a("GET", "/api/inicio")).j.hoje.op, 0);
+  const av = (await a("GET", "/api/avisos")).j[0];
+  assert.equal(av.titulo, "Viagem incluída pela administração"); assert.match(av.corpo, /21\/12\/2026: volta, Noturno/);
+  assert.ok((await adm("GET", "/api/admin/auditoria")).j.some(x => x.acao === "Incluiu na viagem"));
+  const r = await adm("POST", "/api/admin/pessoas", { papel: "aluno", nome: "Ana", cpf: CPF[1], tel: "84999990000", instituicao: "IFRN", categoria: "Aluno", periodos: ["Noturno"] });
+  assert.equal((await inc({ id: r.j.id, ida: "Noturno" })).s, 409, "não duplica a pessoa na mesma viagem");
+  ok(await adm("POST", `/api/admin/pessoas/${a.id}/renovar`, { ate: "2026-12-22" }));
+  assert.equal((await inc({ ida: "Noturno", dia: "2026-12-23" })).s, 409, "cadastro vencido na data");
+  ok(await adm("POST", `/api/admin/pessoas/${a.id}/ativo`, { ativo: false }));
+  assert.equal((await inc({ ida: "Matutino" })).s, 409, "desativado");
+});
+
 test("encerrar uma repetição não afeta as outras nem o passado", async t => {
   const { s, adm, entrarAdm, novo, conta } = await montar(t), a = await novo("Ana", CPF[1]);
   ok(await a("POST", "/api/programar", prog(["2026-12-22"], { repetir: "todos", ate: "2027-02-26" })));

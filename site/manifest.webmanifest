@@ -1,7 +1,7 @@
 {
- "name": "Transporte Escolar",
- "short_name": "Transporte",
- "description": "Programe sua ida e volta no transporte escolar.",
+ "name": "TRILHUS",
+ "short_name": "TRILHUS",
+ "description": "Gestão e mobilidade escolar. Programe sua ida e volta no transporte escolar.",
  "lang": "pt-BR",
  "start_url": "./",
  "scope": "./",

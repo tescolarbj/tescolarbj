@@ -15,13 +15,13 @@ self.addEventListener("fetch", e => {
   })());
 });
 self.addEventListener("push", e => e.waitUntil((async () => {
-  let n = { titulo: "Transporte Escolar", corpo: "Você tem um novo aviso. Toque para entrar e ver." };
+  let n = { titulo: "TRILHUS", corpo: "Você tem um novo aviso. Toque para entrar e ver." };
   try {
     const s = await (await (await caches.open("acesso")).match("sessao"))?.text();
     const r = await fetch(self.API_TRANSPORTE.replace(/\/$/, "") + "/api/avisos", { headers: { "x-sessao": s || "" } });
     if (r.ok) n = (await r.json()).find(x => !x.lida) || n;
   } catch { /* mostra o aviso genérico */ }
-  await self.registration.showNotification(n.titulo, { body: n.corpo, icon: "icone.svg", tag: "aviso-" + (n.id || "geral") });
+  await self.registration.showNotification(n.titulo, { body: n.corpo, icon: "icone-192.png", tag: "aviso-" + (n.id || "geral") });
 })()));
 self.addEventListener("notificationclick", e => {
   e.notification.close();

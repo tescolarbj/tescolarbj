@@ -1,4 +1,4 @@
-// Servidor do Transporte Escolar para o Supabase. Mesmas regras da versão de computador; o banco é o PostgreSQL.
+// Servidor do TRILHUS para o Supabase. Mesmas regras da versão de computador; o banco é o PostgreSQL.
 import { randomBytes, randomInt, scrypt, timingSafeEqual, createHash } from "node:crypto";
 import { Buffer } from "node:buffer";
 import { promisify } from "node:util";
@@ -513,6 +513,34 @@ function nucleo({ con, relogio, codigo, contadas = null, aparelhos = [], sinais 
       (await run("DELETE FROM tentativas WHERE chave=?", "restaura:" + c.eu.id));
       (await registrar(c.eu.id, "Restaurou uma cópia de segurança", null, `cópia de ${R.dataBR(alvo.quando.slice(0, 10))} às ${alvo.quando.slice(11)}`));
       c.sessao = "";
+      return {};
+    }],
+    // Inclusão pela administração: vale mesmo depois do prazo e só acrescenta ou troca o que foi escolhido.
+    ["POST", "/api/admin/incluir", "admin", async c => {
+      const dia = diaOk(c.b.dia), u = await pessoa(c.b.id), ctx = await contexto(), novo = {};
+      exigir(u.papel === "aluno", "Escolha um aluno.");
+      exigir(dia >= hoje() && dia <= R.somaDias(hoje(), 366), "Só é possível incluir de hoje em diante.");
+      const m = R.semTransporte(dia, ctx.bloqueios, ctx.ajustes);
+      exigir(!m, `Não há transporte em ${R.dataBR(dia)}: ${m}.`, 409);
+      exigir(ativoEm(u, dia), vencidoEm(u, dia) ? "O cadastro deste aluno está vencido nesta data. Renove em Pessoas." : "Este cadastro está desativado.", 409);
+      const r = R.resolver(u.id, dia, ctx), per = JSON.parse(u.periodos), outros = (await alunos()).filter(x => x.cpf === u.cpf && x.id !== u.id && ativoEm(x, dia));
+      for (const dir of DIRECOES) {
+        const t = c.b[dir];
+        if (!t || t === r[dir]) continue;
+        exigir(per.includes(t), "Escolha um turno do cadastro deste aluno.");
+        const rep = outros.find(x => R.resolver(x.id, dia, ctx)[dir] === t);
+        exigir(!rep, `Esta pessoa já está na ${dir} (${t}) pelo cadastro ${rep?.instituicao}.`, 409);
+        novo[dir] = t;
+      }
+      const mudou = DIRECOES.filter(d => novo[d]).map(d => `${d}, ${novo[d]}`).join("; ");
+      exigir(mudou, "Escolha a ida, a volta ou as duas.");
+      const ida = novo.ida || r.ida, volta = novo.volta || r.volta, op = ida && volta ? 0 : volta ? 2 : r.op === R.A_CONFIRMAR ? R.A_CONFIRMAR : 1;
+      const ids = await transacao(async () => {
+        await run("INSERT INTO excecoes(usuario,dia,op,ida,volta) VALUES(?,?,?,?,?) ON CONFLICT(usuario,dia) DO UPDATE SET op=excluded.op, ida=excluded.ida, volta=excluded.volta", u.id, dia, op, ida, volta);
+        await registrar(c.eu.id, "Incluiu na viagem", u.id, `${R.dataBR(dia)}: ${mudou}`);
+        return await notificar([u.id], "Viagem incluída pela administração", `Você está na lista de ${R.dataBR(dia)}: ${mudou}.`);
+      });
+      empurrar(ids);
       return {};
     }],
     ["GET", "/api/admin/pessoas", "admin", async () => {
