@@ -1,0 +1,71 @@
+# Publica o sistema a cada mudança enviada: primeiro o banco e o servidor (Supabase), depois as telas (GitHub Pages).
+name: Publicar
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: publicar
+
+jobs:
+  supabase:
+    runs-on: ubuntu-latest
+    outputs:
+      site: ${{ steps.pages.outputs.base_url }}
+    env:
+      SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+      SUPABASE_DB_PASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
+      PROJETO: ${{ secrets.SUPABASE_PROJECT_ID }}
+      CODIGO: ${{ secrets.CODIGO_INSTALACAO }}
+      CHAVE: ${{ secrets.CHAVE_REALTIME }}
+    steps:
+      - name: Conferir os segredos
+        run: |
+          for n in SUPABASE_ACCESS_TOKEN SUPABASE_DB_PASSWORD PROJETO CODIGO; do
+            if [ -z "${!n}" ]; then echo "::error::Falta um segredo no GitHub: $n (veja o LEIA-ME)"; exit 1; fi
+          done
+          if [ ${#CODIGO} -lt 8 ]; then echo "::error::CODIGO_INSTALACAO precisa ter 8 caracteres ou mais"; exit 1; fi
+          if [ -z "$CHAVE" ]; then echo "::warning::Falta CHAVE_REALTIME: o mapa não vai atualizar sozinho (veja o LEIA-ME)";
+          elif ! printf %s "$CHAVE" | jq -e '.kid and .d and .crv == "P-256"' > /dev/null; then echo "::error::CHAVE_REALTIME inválida: cole o texto inteiro, de { até }"; exit 1; fi
+      - uses: actions/checkout@v4
+      - uses: actions/configure-pages@v5
+        id: pages
+      - uses: supabase/setup-cli@v3
+        with:
+          version: 3.8.0
+      - name: Banco de dados
+        run: |
+          supabase link --project-ref "$PROJETO"
+          supabase db push --yes --remote
+      - name: Servidor
+        env:
+          SITE: ${{ steps.pages.outputs.base_url }}
+        run: |
+          supabase secrets set --yes SITE="$SITE" CODIGO_INSTALACAO="$CODIGO"
+          if [ -n "$CHAVE" ]; then supabase secrets set --yes CHAVE_REALTIME="$(printf %s "$CHAVE" | base64 -w0 | tr -d '=')"; fi
+          supabase functions deploy transporte --yes
+
+  site:
+    needs: supabase
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.pages.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Endereço do servidor
+        env:
+          PROJETO: ${{ secrets.SUPABASE_PROJECT_ID }}
+        run: echo "self.API_TRANSPORTE = \"https://$PROJETO.supabase.co/functions/v1/transporte\";" > site/config.js
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+      - uses: actions/deploy-pages@v4
+        id: pages
