@@ -57,13 +57,16 @@ function nucleo({ con, relogio, codigo, contadas = null, aparelhos = [], sinais 
     (await run("INSERT INTO auditoria(quando,quem,acao,alvo,detalhe) VALUES(?,?,?,?,?)", agora(), quem, acao, alvo, detalhe));
 
   const ajustes = async () => (await q("SELECT * FROM feriados"));
-  async function contexto() {
+  const bloqueiosTodos = () => q("SELECT * FROM bloqueios ORDER BY de");
+  // Programação do período pedido, de todos ou de uma pessoa. Ler só o necessário mantém o banco dentro do plano gratuito.
+  async function contexto(de, ate, id = null) {
+    if (!de || !ate) throw new Error("contexto precisa do período");
     const exc = new Map(), rep = new Map();
-    for (const e of (await q("SELECT * FROM excecoes"))) exc.set(e.usuario + "|" + e.dia, e);
-    for (const r of (await q("SELECT * FROM repeticoes ORDER BY id"))) rep.set(r.usuario, [...(rep.get(r.usuario) || []), r]);
-    return { bloqueios: (await q("SELECT * FROM bloqueios ORDER BY de")), ajustes: (await ajustes()), exc, rep };
+    for (const e of (await q("SELECT * FROM excecoes WHERE dia BETWEEN ? AND ? AND (?::int IS NULL OR usuario=?::int)", de, ate, id, id))) exc.set(e.usuario + "|" + e.dia, e);
+    for (const r of (await q("SELECT * FROM repeticoes WHERE de<=? AND ate>=? AND (?::int IS NULL OR usuario=?::int) ORDER BY id", ate, de, id, id))) rep.set(r.usuario, [...(rep.get(r.usuario) || []), r]);
+    return { bloqueios: (await bloqueiosTodos()), ajustes: (await ajustes()), exc, rep };
   }
-  const alunos = async () => (await q("SELECT * FROM usuarios WHERE papel='aluno' ORDER BY lower(nome), id"));
+  const alunos = async () => (await q("SELECT id,papel,nome,cpf,tel,instituicao,categoria,periodos,per_ida,per_volta,criado_em,inativo_desde,valido_ate FROM usuarios WHERE papel='aluno' ORDER BY lower(nome), id"));
   const vencidoEm = (u, dia) => !!u.valido_ate && dia > u.valido_ate;
   const ativoEm = (u, dia) => dia >= u.criado_em && (!u.inativo_desde || dia < u.inativo_desde) && !vencidoEm(u, dia);
 
@@ -134,9 +137,9 @@ function nucleo({ con, relogio, codigo, contadas = null, aparelhos = [], sinais 
   // Aplica a mudança, compara antes/depois e desfaz tudo se um prazo for violado.
   async function alterarProgramacao(eu, dias, mudar) {
     return await (await transacao(async () => {
-      const antes = (await contexto()), h = hoje(), t = agora(), { prazos } = (await config());
+      const h = hoje(), futuro = () => contexto(h, "9999-12-31"), antes = (await futuro()), t = agora(), { prazos } = (await config());
       await mudar(antes);
-      const depois = (await contexto());
+      const depois = (await futuro());
       const outros = (await alunos()).filter(u => u.cpf === eu.cpf && u.id !== eu.id);
       const fim = [R.somaDias(h, 2), ...dias, ...(depois.rep.get(eu.id) || []).map(r => r.ate)].sort().at(-1);
       for (let d = h; d <= fim; d = R.somaDias(d, 1)) {
@@ -178,7 +181,7 @@ function nucleo({ con, relogio, codigo, contadas = null, aparelhos = [], sinais 
   }
 
   async function movimentoDia(dia) {
-    const ctx = (await contexto()), lista = (await alunos()).filter(u => ativoEm(u, dia));
+    const ctx = (await contexto(dia, dia)), lista = (await alunos()).filter(u => ativoEm(u, dia));
     const pres = new Map((await q("SELECT * FROM presencas WHERE dia=?", dia)).map(p => [p.usuario + p.dir, p]));
     const viagens = Object.fromEntries(TURNOS.map(t => [t, { ida: [], volta: [] }])), naoInformados = [], aConfirmar = [];
     for (const u of lista) {
@@ -198,7 +201,7 @@ function nucleo({ con, relogio, codigo, contadas = null, aparelhos = [], sinais 
     diaOk(de); diaOk(ate);
     exigir(ate >= de, "A data final deve ser igual ou posterior à inicial.");
     exigir(ate <= R.somaDias(de, 366), "Escolha um período de até um ano.");
-    const ctx = (await contexto()), dias = [], meses = new Map(), inst = new Map();
+    const ctx = (await contexto(de, ate)), dias = [], meses = new Map(), inst = new Map();
     const pres = new Map((await q("SELECT usuario, SUM(embarcou)::int e, SUM(1-embarcou)::int f FROM presencas WHERE dia BETWEEN ? AND ? GROUP BY usuario", de, ate)).map(x => [x.usuario, x]));
     const porTurno = Object.fromEntries(TURNOS.map(t => [t, Object.fromEntries(DIRECOES.map(x => [x, 0]))]));
     const porViagem = TURNOS.flatMap(turno => DIRECOES.map(dir => ({ turno, dir, dias: 0, media: 0, pico: 0, diaPico: null })));
@@ -385,18 +388,18 @@ function nucleo({ con, relogio, codigo, contadas = null, aparelhos = [], sinais 
 
     // --- Aluno ---
     ["GET", "/api/inicio", "aluno", async c => {
-      const ctx = (await contexto()), { prazos } = (await config()), h = hoje(), proximos = [];
+      const h = hoje(), ctx = (await contexto(h, R.somaDias(h, 91), c.eu.id)), { prazos } = (await config()), proximos = [];
       for (let d = R.somaDias(h, 1), i = 0; i < 90 && proximos.length < 5; i++, d = R.somaDias(d, 1))
         if (R.diaSemana(d) % 6) proximos.push(diaDoAluno(c.eu, d, ctx, prazos));
       return { agora: agora(), valido_ate: c.eu.valido_ate, hoje: diaDoAluno(c.eu, h, ctx, prazos), proximos };
     }],
     ["GET", "/api/agenda", "aluno", async c => {
-      const ctx = (await contexto()), { prazos } = (await config());
-      return R.diasDoMes(mesValido(c.url.searchParams.get("mes"))).map(d => diaDoAluno(c.eu, d, ctx, prazos));
+      const dias = R.diasDoMes(mesValido(c.url.searchParams.get("mes"))), ctx = (await contexto(dias[0], dias.at(-1), c.eu.id)), { prazos } = (await config());
+      return dias.map(d => diaDoAluno(c.eu, d, ctx, prazos));
     }],
     ["POST", "/api/programar", "aluno", async c => {
       const { op, repetir = "nao", ate } = c.b, o = Number.isInteger(op) && OPCOES[op], per = JSON.parse(c.eu.periodos);
-      const dias = (await validarDias(c.b.dias, (await contexto()).bloqueios));
+      const dias = (await validarDias(c.b.dias, (await bloqueiosTodos())));
       const fim = c.eu.valido_ate;
       exigir(!vencidoEm(c.eu, dias.at(-1)), `Seu cadastro vale até ${fim && R.dataBR(fim)}. Para programar depois disso, renove pessoalmente na administração.`, 409);
       exigir(o, "Escolha como vai usar o ônibus.");
@@ -425,7 +428,7 @@ function nucleo({ con, relogio, codigo, contadas = null, aparelhos = [], sinais 
       return {};
     }],
     ["POST", "/api/desfazer", "aluno", async c => {
-      const dias = (await validarDias(c.b.dias, (await contexto()).bloqueios));
+      const dias = (await validarDias(c.b.dias, (await bloqueiosTodos())));
       (await alterarProgramacao(c.eu, dias, async () => { for (const d of dias) (await run("DELETE FROM excecoes WHERE usuario=? AND dia=?", c.eu.id, d)); }));
       return {};
     }],
@@ -459,7 +462,7 @@ function nucleo({ con, relogio, codigo, contadas = null, aparelhos = [], sinais 
       const dia = diaOk(c.b.dia), { dir, id, embarcou } = c.b;
       exigir(DIRECOES.includes(dir) && [true, false, null].includes(embarcou), "Registro inválido.");
       exigir(dia <= hoje() && (c.eu.papel === "admin" || dia === hoje()), "A presença só pode ser marcada no dia da viagem.", 409);
-      const u = (await pessoa(id)), turno = u.papel === "aluno" && ativoEm(u, dia) && R.resolver(u.id, dia, (await contexto()))[dir];
+      const u = (await pessoa(id)), turno = u.papel === "aluno" && ativoEm(u, dia) && R.resolver(u.id, dia, (await contexto(dia, dia, u.id)))[dir];
       exigir(turno, "Esta pessoa não está mais na lista. Atualize a tela.", 409);
       if (embarcou === null) (await run("DELETE FROM presencas WHERE usuario=? AND dia=? AND dir=?", u.id, dia, dir));
       else (await run("INSERT INTO presencas(usuario,dia,dir,turno,embarcou) VALUES(?,?,?,?,?) ON CONFLICT(usuario,dia,dir) DO UPDATE SET turno=excluded.turno, embarcou=excluded.embarcou", u.id, dia, dir, turno, +embarcou));
@@ -517,7 +520,7 @@ function nucleo({ con, relogio, codigo, contadas = null, aparelhos = [], sinais 
     }],
     // Inclusão pela administração: vale mesmo depois do prazo e só acrescenta ou troca o que foi escolhido.
     ["POST", "/api/admin/incluir", "admin", async c => {
-      const dia = diaOk(c.b.dia), u = await pessoa(c.b.id), ctx = await contexto(), novo = {};
+      const dia = diaOk(c.b.dia), u = await pessoa(c.b.id), ctx = await contexto(dia, dia), novo = {};
       exigir(u.papel === "aluno", "Escolha um aluno.");
       exigir(dia >= hoje() && dia <= R.somaDias(hoje(), 366), "Só é possível incluir de hoje em diante.");
       const m = R.semTransporte(dia, ctx.bloqueios, ctx.ajustes);
@@ -724,7 +727,7 @@ function nucleo({ con, relogio, codigo, contadas = null, aparelhos = [], sinais 
         (await run("DELETE FROM bloqueios WHERE id=?", b.id));
         (await registrar(c.eu.id, "Removeu bloqueio", null, `${b.de} a ${b.ate}`));
         if (b.ate < hoje()) return [];
-        const afetados = (await avisaveis(b.de > hoje() ? b.de : hoje(), b.ate, (await contexto()).bloqueios));
+        const afetados = (await avisaveis(b.de > hoje() ? b.de : hoje(), b.ate, (await bloqueiosTodos())));
         return (await notificar(afetados, "Transporte liberado", `O bloqueio de ${R.dataBR(b.de)} a ${R.dataBR(b.ate)} foi removido. O que você já tinha programado volta a valer. Confira sua agenda.`));
       }));
       empurrar(ids);
@@ -777,9 +780,10 @@ function nucleo({ con, relogio, codigo, contadas = null, aparelhos = [], sinais 
 
   // --- Rotina periódica: lembretes, limpeza por prazo de guarda ---
   async function rotina() {
-    const feitos = new Set((await q("SELECT usuario, chave FROM notificacoes WHERE chave LIKE 'validade-%' OR chave LIKE 'lembrete-%'")).map(x => x.usuario + "|" + x.chave));
     const umaVez = async ([id], titulo, corpo, chave) => feitos.has(id + "|" + chave) ? [] : await notificar([id], titulo, corpo, chave);
-    const t = agora(), h = hoje(), cfg = (await config()), ctx = (await contexto()), avisar = [];
+    const t = agora(), h = hoje(), cfg = (await config()), amanha = R.somaDias(h, 1), ctx = (await contexto(h, amanha)), avisar = [];
+    // Só os avisos que esta rodada poderia repetir. O banco também recusa aviso repetido.
+    const feitos = new Set((await q("SELECT usuario, chave FROM notificacoes WHERE chave LIKE 'validade-%' OR chave IN (?,?,?,?)", ...[h, amanha].flatMap(d => ["lembrete-ida-" + d, "lembrete-volta-" + d]))).map(x => x.usuario + "|" + x.chave));
     for (const b of (await q("SELECT * FROM bloqueios WHERE ate>=?", h))) avisar.push(...(await transacao(async () => (await avisarBloqueio(b)))));
     const emTresHoras = new Date(relogio() + 3 * 3600e3).toLocaleString("sv-SE", { timeZone: "America/Fortaleza" }).slice(0, 16).replace(" ", "T");
     for (const u of (await alunos())) {

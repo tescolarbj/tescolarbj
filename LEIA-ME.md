@@ -97,6 +97,8 @@ Se o ônibus só aparecer ao tocar em **Atualizar agora**, falta o segredo `CHAV
 - **Nunca envie a pasta `dados`** do sistema de computador para o GitHub. Esta pasta não tem nenhum dado.
 - **Os dados começam vazios.** Os cadastros do computador não são copiados.
 - **Pausa no plano gratuito:** o Supabase pausa projetos com pouca atividade por uma semana. O sistema se movimenta a cada 5 minutos, o que deve evitar a pausa, mas isso não é garantido. Se acontecer, reative no painel do Supabase.
+- **Economia do plano gratuito:** o servidor lê só os dias necessários, as telas conferem avisos a cada 3 minutos (e na hora, quando chega notificação) e o registro do agendador guarda 7 dias. O consumo aparece no painel do Supabase, em **Usage**.
+- **Quando publica:** só quando muda algo em `site`, `supabase` ou no `publicar.yml`. Para publicar sem mudar nada, use Actions > Publicar > **Run workflow**.
 - **Cópias de segurança:** o sistema faz uma por dia e guarda 14, em Ajustes. Elas ficam dentro do próprio Supabase. O plano gratuito não tem cópia automática fora dele: se o projeto for apagado, as cópias vão junto.
 - **Senhas perdidas:** outro acesso de administração pode gerar uma senha nova. Por isso, cadastre pelo menos dois.
 - **Domínio próprio:** configure em Settings > Pages e rode "Publicar" de novo, para o servidor aceitar o novo endereço.

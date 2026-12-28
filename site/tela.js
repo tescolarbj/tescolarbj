@@ -762,17 +762,14 @@ addEventListener("beforeprint", () => { recolhidas = [...document.querySelectorA
 addEventListener("afterprint", () => recolhidas.forEach(d => d.open = false));
 const rede = () => { $("#rede").hidden = navigator.onLine; };
 addEventListener("online", rede); addEventListener("offline", rede); rede();
-// Ao voltar para o aplicativo em outro dia, recarrega as datas.
-document.addEventListener("visibilitychange", async () => {
-  if (document.hidden || !est.hoje || folha.open) return;
-  const n = await pedir("GET", "/api/estado").then(r => r.json()).catch(() => null);
-  if (n && n.hoje !== est.hoje) iniciar();
-});
-// Com a tela aberta, confere novos avisos a cada 30 segundos.
-setInterval(async () => {
-  if (document.hidden || !est.eu || est.eu.trocar) return;
-  const id = est.eu.id, r = await pedir("GET", "/api/estado").then(r => r.json()).catch(() => null);
-  if (!r?.eu || r.eu.id !== id || est.eu?.id !== id || r.naoLidas === est.naoLidas) return;
+// Confere avisos novos ao voltar para o aplicativo, quando chega uma notificação e a cada 3 minutos com a tela aberta.
+// Cada conferência é uma chamada ao servidor: um intervalo menor gasta o plano gratuito à toa.
+async function conferir(voltou) {
+  if (document.hidden || !est.hoje) return;
+  const id = est.eu?.id, r = await pedir("GET", "/api/estado").then(r => r.json()).catch(() => null);
+  // Em outro dia, recarrega as datas.
+  if (voltou && r?.hoje && r.hoje !== est.hoje && !folha.open) return iniciar();
+  if (!id || est.eu?.trocar || !r?.eu || r.eu.id !== id || est.eu?.id !== id || r.naoLidas === est.naoLidas) return;
   const novo = r.naoLidas > est.naoLidas;
   est.naoLidas = r.naoLidas;
   const b = $('nav [data-v="avisos"]');
@@ -781,7 +778,10 @@ setInterval(async () => {
   b.querySelector(".selo")?.remove();
   b.insertAdjacentHTML("beforeend", selo());
   if (novo) avisar("Você tem um novo aviso. Veja em Avisos.");
-}, 30000);
+}
+document.addEventListener("visibilitychange", () => conferir(true));
+setInterval(conferir, 180000);
+navigator.serviceWorker?.addEventListener("message", e => { if (e.data === "aviso") conferir(); });
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});
 iniciar();
 // Os arquivos para baixar também precisam da sessão, que um link comum não envia.

@@ -22,6 +22,7 @@ self.addEventListener("push", e => e.waitUntil((async () => {
     if (r.ok) n = (await r.json()).find(x => !x.lida) || n;
   } catch { /* mostra o aviso genérico */ }
   await self.registration.showNotification(n.titulo, { body: n.corpo, icon: "icone-192.png", tag: "aviso-" + (n.id || "geral") });
+  for (const c of await self.clients.matchAll()) c.postMessage("aviso"); // atualiza o sininho de quem está com a tela aberta
 })()));
 self.addEventListener("notificationclick", e => {
   e.notification.close();

@@ -89,7 +89,7 @@ export function rastreio({ con, R, relogio, hoje, exigir, registrar, contexto, m
 
     // Aluno: só as viagens em que está hoje. Administração: as que estão em andamento.
     ["GET", "/api/onibus", "aluno admin", async c => {
-      const h = hoje(), adm = c.eu.papel === "admin", ctx = await contexto(), motivo = R.semTransporte(h, ctx.bloqueios, ctx.ajustes);
+      const h = hoje(), adm = c.eu.papel === "admin", ctx = await contexto(R.somaDias(h, -1), h, c.eu.id), motivo = R.semTransporte(h, ctx.bloqueios, ctx.ajustes);
       const doDia = await q(`SELECT ${CAMPOS} FROM rastreamento_viagens WHERE dia=? OR status='ativa' ORDER BY iniciada_em DESC`, h);
       const ultima = x => doDia.find(v => topico(v) === topico(x)), chave = x => `${x.dia}.${x.turno}.${x.dir}`, pedida = c.url.searchParams.get("viagem");
       const doAluno = dia => { const r = ativoEm(c.eu, dia) ? R.resolver(c.eu.id, dia, ctx) : {}; return DIRECOES.filter(d => r[d]).map(dir => ({ dia, turno: r[dir], dir })); };
