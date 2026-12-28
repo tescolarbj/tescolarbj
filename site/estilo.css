@@ -23,10 +23,10 @@ header h1{font-size:19px;line-height:1.25}header p{font-size:14px;color:#dbe8f4}
 .topo-acs{position:absolute;right:14px;top:50%;transform:translateY(-50%);display:flex;gap:8px}
 .tema{width:44px;height:44px;display:grid;place-items:center;border-radius:50%;background:#ffffff1f;color:#fff}.tema svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .sair{min-height:44px;padding:8px 14px;border-radius:999px;background:#ffffff1f;color:#fff;font-weight:600}
-.capa{background:var(--az);color:#fff;text-align:center;padding:48px 20px 84px;border-radius:0 0 32px 32px}
+.capa{background:var(--az);color:#fff;text-align:center;padding:48px 20px 104px;border-radius:0 0 32px 32px}
 .capa h1{line-height:0}.logo-v{width:236px;max-width:78%;height:auto}.logo-h{width:100%;height:auto;display:block}
 .marca{color:var(--az)}:root[data-tema=dark] .marca{color:#fff}
-.entrada{margin-top:-64px}.entrada .bx{padding:20px}.entrada h2{margin-top:0}.entrada .nota{text-align:center;margin-top:14px}
+.entrada{margin-top:-90px}.entrada .bx{padding:20px}.entrada h2{margin-top:0}.entrada>h2{text-align:center;letter-spacing:.08em;color:#fff;margin-bottom:14px}.entrada .nota{text-align:center;margin-top:14px}
 main{padding:16px}
 h2{font-size:17px;margin:24px 0 8px}h3{font-size:15px;margin:12px 0 2px}
 .bx{background:var(--sf);border-radius:16px;padding:14px 16px;margin-bottom:12px;box-shadow:var(--sb)}
@@ -248,7 +248,7 @@ dialog::backdrop{background:#0008}
   .capa{border-radius:0;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:40px}
   .logo-v{width:360px}
   .capa .pref{display:block;margin-top:36px}.capa .pref img{width:78px;height:82px;border-radius:12px;box-shadow:none}.entrada .pref{display:none}
-  .entrada{margin:auto;width:100%;max-width:460px}.entrada .bx{padding:30px}
+  .entrada{margin:auto;width:100%;max-width:460px}.entrada>h2{color:var(--tx);font-size:22px;margin-bottom:18px}.entrada .bx{padding:30px}
 }
 @media screen and (min-width:1180px) and (min-height:480px){
   .hero{padding:24px}.hero h3{font-size:24px}

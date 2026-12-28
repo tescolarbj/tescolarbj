@@ -307,10 +307,10 @@ const TELAS = {
     <div class="mapa-caixa"><div id="mapa" role="region" aria-label="Mapa com a posição do ônibus" hidden></div><button type="button" id="bus-centro" data-a="buscentro" hidden>Centralizar no ônibus</button></div>
     <div class="acoes-mapa"><button type="button" class="bot" id="bus-atual" data-a="busatual" hidden>Atualizar agora</button>${est.eu.papel === "admin" ? '<button type="button" class="bot" id="bus-fim" data-a="busfim" hidden>Encerrar rastreamento</button>' + btn("ir", "Voltar para Viagens", 'data-v="movimentacao"', "sec") : ""}</div></main>`,
 
-  entrar: async () => `<div class="capa">${ESTRADA}<h1>${MARCA_V}</h1>${LOGO}</div><main class="entrada"><form class="bx" data-f="entrar"><h2>Entre na sua área</h2>
+  entrar: async () => `<div class="capa">${ESTRADA}<h1>${MARCA_V}</h1>${LOGO}</div><main class="entrada"><h2>SEU ACESSO</h2><form class="bx" data-f="entrar">
     <label>CPF<input name="cpf" inputmode="numeric" autocomplete="username" maxlength="14" placeholder="000.000.000-00" data-cpf required></label>
-    <label for="senha">PIN ou senha</label><div class="olho"><input id="senha" name="senha" type="password" autocomplete="current-password" maxlength="200" required><button type="button" data-a="ver" aria-pressed="false" aria-label="Mostrar PIN ou senha" title="Mostrar">${svg(OLHO)}</button></div>
-    ${err}<button class="pri amarelo">Entrar</button></form><p class="nota">Esqueceu o PIN? Procure a administração para voltar ao PIN inicial.</p>${btnInstalar("bot largo-todo")}${LOGO}</main>`,
+    <label for="senha">PIN</label><div class="olho"><input id="senha" name="senha" type="password" autocomplete="current-password" maxlength="200" required><button type="button" data-a="ver" aria-pressed="false" aria-label="Mostrar PIN" title="Mostrar">${svg(OLHO)}</button></div>
+    ${err}<button class="pri amarelo">Entrar</button></form><p class="nota">Esqueceu o PIN? Procure a Sec. de Educação.</p>${btnInstalar("bot largo-todo")}${LOGO}</main>`,
   configurar: async () => topo("Primeiro uso", "Crie o acesso da administração") + `<main><form data-f="configurar">
     <label>Código de instalação<input name="codigo" autocomplete="off" required></label><small>É o segredo CODIGO_INSTALACAO, definido no GitHub.</small><br>
     <label>Nome completo<input name="nome" autocomplete="name" maxlength="100" required></label>
