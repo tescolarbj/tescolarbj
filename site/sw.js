@@ -21,10 +21,10 @@ self.addEventListener("push", e => e.waitUntil((async () => {
     const r = await fetch(self.API_TRANSPORTE.replace(/\/$/, "") + "/api/avisos", { headers: { "x-sessao": s || "" } });
     if (r.ok) n = (await r.json()).find(x => !x.lida) || n;
   } catch { /* mostra o aviso genérico */ }
-  await self.registration.showNotification(n.titulo, { body: n.corpo, icon: "icone-192.png", tag: "aviso-" + (n.id || "geral") });
+  await self.registration.showNotification(n.titulo, { body: n.corpo, icon: "icone-192.png", tag: "aviso-" + (n.id || "geral"), data: n.titulo === "Seu ônibus saiu" ? "#onibus-" + n.usuario : "#avisos" });
   for (const c of await self.clients.matchAll()) c.postMessage("aviso"); // atualiza o sininho de quem está com a tela aberta
 })()));
 self.addEventListener("notificationclick", e => {
   e.notification.close();
-  e.waitUntil(self.clients.openWindow(self.registration.scope + "#avisos"));
+  e.waitUntil(self.clients.openWindow(self.registration.scope + (e.notification.data || "#avisos")));
 });

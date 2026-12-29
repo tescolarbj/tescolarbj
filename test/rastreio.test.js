@@ -119,6 +119,28 @@ test("quem pode ver: só quem está na lista da viagem, e a administração", as
   assert.deepEqual([f.viagem.status, f.viagem.lat], ["encerrada", null]);
 });
 
+test("início da rota avisa uma vez só quem está na viagem, no sistema e no celular", async () => {
+  const { s, novo } = await montar("2026-12-20T09:00:00-03:00"), saidas = [], real = globalThis.fetch;
+  globalThis.fetch = async (u, o) => { saidas.push([u, o]); return new Response(null, { status: 201 }); };
+  try {
+    const m = await novo("Moto", CPF[1], "motorista"), a = await novo("Ana", CPF[2]), b = await novo("Bia", CPF[3]), c = await novo("Caio", CPF[4]);
+    ok(await programar(a, "2026-12-21")); ok(await programar(b, "2026-12-21", { op: 1, ida: "Noturno" })); ok(await programar(c, "2026-12-21", { op: 3 }));
+    for (const [x, n] of [[a, "ana"], [b, "bia"], [c, "caio"]]) ok(await x("POST", "/api/push", { endpoint: "https://fcm.googleapis.com/fcm/send/" + n }));
+    s.agora = Date.parse("2026-12-21T06:05:00-03:00"); await m.entrar();
+    const saiu = async x => ok(await x("GET", "/api/avisos")).filter(n => n.titulo === "Seu ônibus saiu"), espera = () => new Promise(r => setTimeout(r, 150));
+    assert.notEqual((await m("POST", "/api/rastreio/iniciar", { ...VIAGEM, pos: pos({ lat: 91 }) })).s, 200);
+    assert.equal((await saiu(a)).length, 0, "início recusado não avisa");
+    const v = ok(await m("POST", "/api/rastreio/iniciar", { ...VIAGEM, pos: pos() })); await espera();
+    const l = await saiu(a);
+    assert.equal(l.length, 1); assert.equal(l[0].corpo, "A ida do turno Matutino começou às 06:05. Acompanhe no mapa."); assert.equal(l[0].usuario, a.id);
+    assert.deepEqual([(await saiu(b)).length, (await saiu(c)).length], [0, 0], "outra viagem e quem não vai");
+    assert.deepEqual(saidas.map(x => x[0]), ["https://fcm.googleapis.com/fcm/send/ana"]);
+    assert.equal(saidas[0][1].headers.Urgency, "high"); assert.equal(saidas[0][1].body, undefined, "nenhum dado pessoal vai no envio");
+    ok(await m("POST", "/api/rastreio/encerrar", { id: v.id })); ok(await m("POST", "/api/rastreio/iniciar", { ...VIAGEM, pos: pos() })); await espera();
+    assert.equal((await saiu(a)).length, 1); assert.equal(saidas.length, 1, "reiniciar não repete");
+  } finally { globalThis.fetch = real; }
+});
+
 test("volta que passa da meia-noite continua visível até encerrar", async () => {
   const { s, novo } = await montar("2026-12-21T09:00:00-03:00"), m = await novo("Moto", CPF[1], "motorista"), a = await novo("Ana", CPF[2]);
   ok(await programar(a, "2026-12-22"));

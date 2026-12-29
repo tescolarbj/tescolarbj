@@ -38,7 +38,7 @@ export async function acordar(con, usuarios, site) {
       const jwt = dados + "." + Buffer.from(await crypto.subtle.sign({ name: "ECDSA", hash: "SHA-256" }, key, Buffer.from(dados))).toString("base64url");
       const r = await fetch(endpoint, {
         method: "POST", redirect: "error", signal: AbortSignal.timeout(10000),
-        headers: { Authorization: `vapid t=${jwt}, k=${publica}`, TTL: "43200", "Content-Length": "0" },
+        headers: { Authorization: `vapid t=${jwt}, k=${publica}`, TTL: "43200", Urgency: "high", "Content-Length": "0" },
       });
       if (r.status === 404 || r.status === 410) await con.run("DELETE FROM inscricoes WHERE endpoint=?", endpoint);
       else if (!r.ok) console.error("Notificação recusada pelo serviço:", r.status);

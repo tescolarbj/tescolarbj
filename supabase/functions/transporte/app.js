@@ -293,7 +293,7 @@ function nucleo({ con, relogio, codigo, contadas = null, aparelhos = [], sinais 
     }
   }
 
-  const onibus = rastreio({ con, R, relogio, hoje, exigir, registrar, contexto, movimentoDia, ativoEm, config, sinais, realtime });
+  const onibus = rastreio({ con, R, relogio, agora, hoje, exigir, registrar, notificar, empurrar, contexto, movimentoDia, ativoEm, config, sinais, realtime });
 
   const rotas = [
     ...onibus.rotas,

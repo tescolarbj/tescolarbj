@@ -53,7 +53,7 @@ Nunca escreva esses valores nos arquivos nem envie por mensagem.
 
 ## Rastreamento do ônibus
 
-**Como funciona.** O motorista escolhe a viagem de hoje (turno e ida ou volta) e toca em **Iniciar rastreamento**. O celular envia a posição na hora e depois a cada 30 segundos. Quem está na lista daquela viagem vê o ônibus em **Ônibus**; a administração vê em **Viagens > Ver no mapa** e pode encerrar.
+**Como funciona.** O motorista escolhe a viagem de hoje (turno e ida ou volta) e toca em **Iniciar rastreamento**. O celular envia a posição na hora e depois a cada 30 segundos. Quem está na lista daquela viagem recebe a notificação **Seu ônibus saiu** (uma por viagem) e vê o ônibus em **Ônibus**; a administração vê em **Viagens > Ver no mapa** e pode encerrar.
 
 | Parte | Onde está |
 |---|---|
@@ -81,7 +81,7 @@ Nunca escreva esses valores nos arquivos nem envie por mensagem.
 ### Teste com dois celulares (obrigatório antes de usar)
 1. Cadastre um motorista e um aluno de teste, e programe o aluno para uma viagem de hoje.
 2. **Motorista:** inicie, permita a localização e confira **GPS ATIVO** e o horário da última transmissão, que deve mudar a cada 30 segundos.
-3. **Aluno:** abra **Ônibus**. O marcador deve aparecer e andar sem tocar em nada. Mexa no mapa e teste **Centralizar no ônibus**.
+3. **Aluno:** abra **Ônibus**. O marcador deve aparecer e andar sem tocar em nada. Mexa no mapa e teste o **botão redondo** que centraliza no ônibus.
 4. Deixe o motorista em modo avião por 1 minuto e depois por mais de 2: confira os dois avisos no aluno. Religue e veja se volta sozinho.
 5. Faça o mesmo com a internet do aluno.
 6. Bloqueie a tela do motorista por 2 minutos e anote o que acontece no Android e no iPhone.

@@ -133,7 +133,8 @@ const carregar = (tipo, url) => {
   }));
   return carregados.get(url);
 };
-const BUS = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="14" rx="3"/><path d="M4 12h16M8 18v2.5M16 18v2.5M8 15h.01M16 15h.01"/></svg>';
+// Ônibus da marca, com contorno branco para aparecer sobre qualquer rua.
+const BUS = '<svg viewBox="60 46 392 412" aria-hidden="true"><path d="M148 366H178A22 22 0 0 1 200 388V416A22 22 0 0 1 178 438H148A22 22 0 0 1 126 416V388A22 22 0 0 1 148 366ZM334 366H364A22 22 0 0 1 386 388V416A22 22 0 0 1 364 438H334A22 22 0 0 1 312 416V388A22 22 0 0 1 334 366ZM166 66H346A86 86 0 0 1 432 152V316A86 86 0 0 1 346 402H166A86 86 0 0 1 80 316V152A86 86 0 0 1 166 66Z" fill="#fff" stroke="#fff" stroke-width="52" stroke-linejoin="round"/><path d="M148 366H178A22 22 0 0 1 200 388V416A22 22 0 0 1 178 438H148A22 22 0 0 1 126 416V388A22 22 0 0 1 148 366ZM334 366H364A22 22 0 0 1 386 388V416A22 22 0 0 1 364 438H334A22 22 0 0 1 312 416V388A22 22 0 0 1 334 366ZM166 66H346A86 86 0 0 1 432 152V316A86 86 0 0 1 346 402H166A86 86 0 0 1 80 316V152A86 86 0 0 1 166 66Z" fill="#0b477d" stroke="#0b477d" stroke-width="20" stroke-linejoin="round"/><path d="M166 66H346A86 86 0 0 1 432 152V316A86 86 0 0 1 346 402H166A86 86 0 0 1 80 316V152A86 86 0 0 1 166 66Z" fill="#f0b41c"/><path d="M158 130H354A28 28 0 0 1 382 158V206A28 28 0 0 1 354 234H290V330A22 22 0 0 1 268 352H244A22 22 0 0 1 222 330V234H158A28 28 0 0 1 130 206V158A28 28 0 0 1 158 130Z" fill="#0b477d"/><path d="M135 310A29 29 0 1 0 193 310A29 29 0 1 0 135 310ZM319 310A29 29 0 1 0 377 310A29 29 0 1 0 319 310Z" fill="#fff"/></svg>';
 
 // Uma situação só por vez, calculada pela idade da última posição confirmada. idade em milissegundos.
 export function situacaoOnibus(v, idade) {
@@ -143,7 +144,7 @@ export function situacaoOnibus(v, idade) {
 }
 
 // el: elementos da tela. buscar(): consulta a situação e um passe novo. mostrar(situação, viagem, conectado): textos.
-export function abrirMapa({ caixa, buscar, mostrar }) {
+export function abrirMapa({ caixa, buscar, mostrar, folga = () => 0 }) {
   let vivo = true, dados = null, mapa = null, marca = null, canal = null, cliente = null, difs = 0, ligado = true, fila = null;
   const agora = () => Date.now() + difs;
   const pintar = () => {
@@ -153,6 +154,9 @@ export function abrirMapa({ caixa, buscar, mostrar }) {
     if (marca) marca.getElement()?.classList.toggle("velho", s !== "atual");
     mostrar(s, v, ligado && navigator.onLine);
   };
+  // Centraliza na parte do mapa que o cartão não cobre.
+  const centrar = (p, z) => mapa.setView(mapa.unproject(mapa.project(p, z).add([0, folga() / 2]), z), z);
+  const aparece = p => { const a = mapa.latLngToContainerPoint(p), t = mapa.getSize(); return a.x > 40 && a.x < t.x - 40 && a.y > 40 && a.y < t.y - folga() - 40; };
   async function posicionar(v) {
     if (v?.status !== "ativa" || v.lat === null) return;
     await Promise.all([carregar("link", "bibliotecas/leaflet.css"), carregar("script", "bibliotecas/leaflet.js")]);
@@ -160,14 +164,16 @@ export function abrirMapa({ caixa, buscar, mostrar }) {
     caixa.hidden = false;
     const L = self.L, p = [v.lat, v.lon];
     if (!mapa) {
-      mapa = L.map(caixa, { zoomControl: true }).setView(p, 15);
-      mapa.attributionControl.setPrefix("Leaflet");
+      mapa = L.map(caixa, { zoomControl: false }).setView(p, 15);
+      L.control.zoom({ zoomInTitle: "Aproximar", zoomOutTitle: "Afastar" }).addTo(mapa);
+      mapa.attributionControl.setPrefix("Leaflet").setPosition("topright"); // embaixo, o cartão cobriria o crédito do mapa
       L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", { maxZoom: 19, referrerPolicy: "strict-origin-when-cross-origin", attribution: '&copy; colaboradores do <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>' }).addTo(mapa);
-      marca = L.marker(p, { icon: L.divIcon({ className: "onibus-pino", html: BUS, iconSize: [44, 44], iconAnchor: [22, 22] }), keyboard: false, alt: "Ônibus" }).addTo(mapa);
+      marca = L.marker(p, { icon: L.divIcon({ className: "onibus-pino", html: BUS, iconSize: [48, 50], iconAnchor: [24, 25] }), keyboard: false, alt: "Ônibus" }).addTo(mapa);
+      centrar(p, 15);
     } else {
       mapa.invalidateSize({ pan: false });
       marca.setLatLng(p); // só o marcador muda; o mapa continua onde a pessoa deixou
-      if (!mapa.getBounds().pad(-0.1).contains(p)) mapa.panTo(p);
+      if (!aparece(p)) centrar(p, mapa.getZoom());
     }
   }
   async function receber(v) {
@@ -221,7 +227,7 @@ export function abrirMapa({ caixa, buscar, mostrar }) {
   const contador = setInterval(pintar, 5000); // só refaz os textos de idade; não consulta nada
   return {
     pronto: consultar().then(assinar), consultar, temPasse: () => !!dados?.passe,
-    centralizar: () => { const v = dados?.viagem; if (mapa && v?.status === "ativa") mapa.setView([v.lat, v.lon], Math.max(mapa.getZoom(), 15)); },
+    centralizar: () => { const v = dados?.viagem; if (mapa && v?.status === "ativa") centrar([v.lat, v.lon], Math.max(mapa.getZoom(), 15)); },
     fechar() {
       vivo = false; clearInterval(contador);
       document.removeEventListener("visibilitychange", voltar); removeEventListener("online", voltar); removeEventListener("offline", caiu);

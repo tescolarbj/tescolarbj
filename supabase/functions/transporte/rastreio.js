@@ -22,7 +22,7 @@ export async function criarPasse(realtime, canal, agora) {
   return { url: realtime.url, chave: realtime.publica, canal, vence: (seg + 600) * 1000, token: dados + "." + Buffer.from(await crypto.subtle.sign({ name: "ECDSA", hash: "SHA-256" }, chave, Buffer.from(dados))).toString("base64url") };
 }
 
-export function rastreio({ con, R, relogio, hoje, exigir, registrar, contexto, movimentoDia, ativoEm, config, sinais, realtime }) {
+export function rastreio({ con, R, relogio, agora, hoje, exigir, registrar, notificar, empurrar, contexto, movimentoDia, ativoEm, config, sinais, realtime }) {
   const { q, um } = con, { TURNOS, DIRECOES } = R, iso = ms => new Date(ms).toISOString();
   const sinal = v => { sinais.push({ canal: topico(v), dados: publica(v) }); return publica(v); };
   const nome = v => `${v.dir}, ${v.turno}`;
@@ -56,7 +56,7 @@ export function rastreio({ con, R, relogio, hoje, exigir, registrar, contexto, m
     ["POST", "/api/rastreio/iniciar", "motorista", async c => {
       const { turno, dir } = c.b, h = hoje(), t = iso(relogio());
       exigir(TURNOS.includes(turno) && DIRECOES.includes(dir), "Escolha a viagem.");
-      const p = posicao(c.b.pos), { motivo } = await movimentoDia(h);
+      const p = posicao(c.b.pos), { motivo, viagens } = await movimentoDia(h);
       exigir(!motivo, `Hoje não há transporte: ${motivo}.`, 409);
       // Os índices únicos do banco garantem o mesmo, inclusive em pedidos simultâneos.
       const v = await um(`INSERT INTO rastreamento_viagens(motorista_id,dia,turno,dir,latitude,longitude,precisao,velocidade,direcao,iniciada_em,atualizado_em)
@@ -68,6 +68,8 @@ export function rastreio({ con, R, relogio, hoje, exigir, registrar, contexto, m
       // O acesso não pode vencer no meio da viagem.
       await q("UPDATE sessoes SET expira=GREATEST(expira,?) WHERE token=?", relogio() + 6 * 36e5, c.token);
       await registrar(c.eu.id, "Iniciou o rastreamento", null, nome(v));
+      // Só quem está na lista desta viagem. A chave impede um segundo aviso se o motorista encerrar e iniciar de novo.
+      empurrar(await notificar(viagens[turno][dir].map(x => x.id), "Seu ônibus saiu", `A ${dir} do turno ${turno} começou às ${agora().slice(11, 16)}. Acompanhe no mapa.`, `saiu-${h}-${turno}-${dir}`));
       return sinal(v);
     }],
     ["POST", "/api/rastreio/posicao", "motorista", async c => {
