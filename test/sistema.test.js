@@ -8,7 +8,7 @@ import { cpfValido, feriado, limite } from "../supabase/functions/transporte/reg
 import { endpointValido } from "../supabase/functions/transporte/push.js";
 
 const CPF = ["52998224725", "11144477735", "12345678909", "98765432100"];
-const ESQUEMA = readFileSync(new URL("../supabase/migrations/20261228120000_inicial.sql", import.meta.url), "utf8") + readFileSync(new URL("../supabase/migrations/20261228130000_rastreamento.sql", import.meta.url), "utf8");
+const ESQUEMA = readFileSync(new URL("../supabase/migrations/20261228120000_inicial.sql", import.meta.url), "utf8") + ["20261228130000_rastreamento", "20261229120000_turnos"].map(n => readFileSync(new URL(`../supabase/migrations/${n}.sql`, import.meta.url), "utf8")).join("");
 const pg = new PGlite();
 test.after(() => pg.close());
 // Nenhum aviso sai de verdade durante os testes.
@@ -34,7 +34,7 @@ async function montar(t, quando = "2026-12-21T09:00:00-03:00") {
   };
   const adm = cliente();
   assert.equal((await adm("POST", "/api/configurar", { codigo: "codigo-teste", nome: "Adm", cpf: CPF[0], senha: "senha-bem-longa" })).s, 200);
-  const novo = async (nome, cpf, periodos = ["Matutino", "Noturno"], papel = "aluno") => {
+  const novo = async (nome, cpf, periodos = ["Manhã", "Noite"], papel = "aluno") => {
     const r = await adm("POST", "/api/admin/pessoas", { papel, nome, cpf, tel: "84999990000", instituicao: "UFRN", categoria: "Aluno", periodos });
     assert.equal(r.s, 200, r.j.erro);
     const c = cliente();
@@ -43,11 +43,11 @@ async function montar(t, quando = "2026-12-21T09:00:00-03:00") {
     assert.equal((await c("POST", "/api/trocar-pin", { novo: "739251", ciente: true })).s, 200);
     return Object.assign(c, { id: r.j.id });
   };
-  const conta = async (dia, turno = "Matutino", dir = "ida") => (await adm("GET", "/api/admin/dia?dia=" + dia)).j.viagens[turno][dir].length;
+  const conta = async (dia, turno = "Manhã", dir = "ida") => (await adm("GET", "/api/admin/dia?dia=" + dia)).j.viagens[turno][dir].length;
   const entrarAdm = async () => assert.equal((await adm("POST", "/api/entrar", { cpf: CPF[0], senha: "senha-bem-longa" })).s, 200);
   return { s, db, app, adm, novo, conta, cliente, entrarAdm };
 }
-const prog = (dias, o = {}) => ({ dias, op: 0, ida: "Matutino", volta: "Noturno", ...o });
+const prog = (dias, o = {}) => ({ dias, op: 0, ida: "Manhã", volta: "Noite", ...o });
 const ok = r => assert.equal(r.s, 200, JSON.stringify(r.j));
 
 test("regras básicas", () => {
@@ -55,7 +55,7 @@ test("regras básicas", () => {
   assert.ok(!cpfValido("11111111111") && !cpfValido("52998224724"));
   assert.equal(feriado("2027-03-26"), "Sexta-feira Santa");
   assert.equal(feriado("2026-12-24"), null);
-  assert.equal(limite("2027-01-01", "Matutino", "ida", CONFIG_PADRAO.prazos), "2026-12-31T18:00");
+  assert.equal(limite("2027-01-01", "Manhã", "ida", CONFIG_PADRAO.prazos), "2026-12-31T18:00");
   assert.ok(endpointValido("https://fcm.googleapis.com/fcm/send/x"));
   assert.ok(!endpointValido("https://127.0.0.1/x") && !endpointValido("https://fcm.googleapis.com.mau.com/x"));
 });
@@ -67,40 +67,40 @@ test("aluno e administração veem o mesmo", async t => {
   ok(await a("POST", "/api/programar", prog(["2026-12-23"], { repetir: "semana", ate: "2027-06-30" })));
   assert.equal(await conta("2026-12-23"), 1);
   assert.equal(await conta("2026-12-30"), 1, "repetição contada");
-  assert.equal(await conta("2026-12-30", "Noturno", "volta"), 1, "turno da volta preservado");
+  assert.equal(await conta("2026-12-30", "Noite", "volta"), 1, "turno da volta preservado");
   assert.equal(await conta("2026-12-24"), 0);
   ok(await a("POST", "/api/programar", { dias: ["2026-12-30"], op: 3 }));
   assert.equal(await conta("2026-12-30"), 0, "cancelamento chega à administração");
   ok(await a("POST", "/api/desfazer", { dias: ["2026-12-30"] }));
   assert.equal(await conta("2026-12-30"), 1, "desfazer volta para a repetição");
   const m = (await adm("GET", "/api/admin/uso?de=2026-12-01&ate=2026-12-31")).j;
-  assert.deepEqual([m.porTurno.Matutino.ida, m.porTurno.Noturno.volta], [2, 2]);
+  assert.deepEqual([m.porTurno.Manhã.ida, m.porTurno.Noite.volta], [2, 2]);
   assert.match((await adm("GET", "/api/admin/uso.csv?de=2026-12-01&ate=2026-12-31")).j, /"Ana";"UFRN";"Aluno";"2";"2"/);
 });
 
 test("administração inclui o aluno depois do prazo", async t => {
   const { s, adm, novo, conta } = await montar(t, "2026-12-21T14:20:00-03:00"), a = await novo("Ana", CPF[1]), D = "2026-12-21";
   const inc = (o, quem = adm) => quem("POST", "/api/admin/incluir", { id: a.id, dia: D, ...o });
-  assert.equal((await a("POST", "/api/programar", prog([D], { ida: "Noturno" }))).s, 409, "o aluno não consegue");
-  assert.equal((await inc({ ida: "Noturno" }, a)).s, 403, "só a administração inclui");
+  assert.equal((await a("POST", "/api/programar", prog([D], { ida: "Noite" }))).s, 409, "o aluno não consegue");
+  assert.equal((await inc({ ida: "Noite" }, a)).s, 403, "só a administração inclui");
   assert.equal((await inc({})).s, 400);
-  assert.equal((await inc({ ida: "Vespertino" })).s, 400, "turno fora do cadastro");
-  assert.equal((await inc({ ida: "Noturno", dia: "2026-12-18" })).s, 400, "passado");
-  assert.equal((await inc({ ida: "Noturno", dia: "2026-12-25" })).s, 409, "feriado");
-  ok(await inc({ ida: "Noturno" }));
-  assert.deepEqual([await conta(D, "Noturno"), await conta(D, "Noturno", "volta")], [1, 0]);
-  ok(await inc({ volta: "Noturno" }));
-  assert.deepEqual([await conta(D, "Noturno"), await conta(D, "Noturno", "volta")], [1, 1], "mantém a ida");
+  assert.equal((await inc({ ida: "Tarde" })).s, 400, "turno fora do cadastro");
+  assert.equal((await inc({ ida: "Noite", dia: "2026-12-18" })).s, 400, "passado");
+  assert.equal((await inc({ ida: "Noite", dia: "2026-12-25" })).s, 409, "feriado");
+  ok(await inc({ ida: "Noite" }));
+  assert.deepEqual([await conta(D, "Noite"), await conta(D, "Noite", "volta")], [1, 0]);
+  ok(await inc({ volta: "Noite" }));
+  assert.deepEqual([await conta(D, "Noite"), await conta(D, "Noite", "volta")], [1, 1], "mantém a ida");
   assert.equal((await a("GET", "/api/inicio")).j.hoje.op, 0);
   const av = (await a("GET", "/api/avisos")).j[0];
-  assert.equal(av.titulo, "Viagem incluída pela administração"); assert.match(av.corpo, /21\/12\/2026: volta, Noturno/);
+  assert.equal(av.titulo, "Viagem incluída pela administração"); assert.match(av.corpo, /21\/12\/2026: volta, Noite/);
   assert.ok((await adm("GET", "/api/admin/auditoria")).j.some(x => x.acao === "Incluiu na viagem"));
-  const r = await adm("POST", "/api/admin/pessoas", { papel: "aluno", nome: "Ana", cpf: CPF[1], tel: "84999990000", instituicao: "IFRN", categoria: "Aluno", periodos: ["Noturno"] });
-  assert.equal((await inc({ id: r.j.id, ida: "Noturno" })).s, 409, "não duplica a pessoa na mesma viagem");
+  const r = await adm("POST", "/api/admin/pessoas", { papel: "aluno", nome: "Ana", cpf: CPF[1], tel: "84999990000", instituicao: "IFRN", categoria: "Aluno", periodos: ["Noite"] });
+  assert.equal((await inc({ id: r.j.id, ida: "Noite" })).s, 409, "não duplica a pessoa na mesma viagem");
   ok(await adm("POST", `/api/admin/pessoas/${a.id}/renovar`, { ate: "2026-12-22" }));
-  assert.equal((await inc({ ida: "Noturno", dia: "2026-12-23" })).s, 409, "cadastro vencido na data");
+  assert.equal((await inc({ ida: "Noite", dia: "2026-12-23" })).s, 409, "cadastro vencido na data");
   ok(await adm("POST", `/api/admin/pessoas/${a.id}/ativo`, { ativo: false }));
-  assert.equal((await inc({ ida: "Matutino" })).s, 409, "desativado");
+  assert.equal((await inc({ ida: "Manhã" })).s, 409, "desativado");
 });
 
 test("encerrar uma repetição não afeta as outras nem o passado", async t => {
@@ -123,23 +123,23 @@ test("encerrar uma repetição não afeta as outras nem o passado", async t => {
 
 test("prazos valem no servidor", async t => {
   const { s, adm, novo, conta } = await montar(t, "2026-12-21T17:59:00-03:00"), a = await novo("Ana", CPF[1]);
-  ok(await a("POST", "/api/programar", prog(["2026-12-22"], { op: 4 })));
+  ok(await a("POST", "/api/programar", prog(["2026-12-22"], { op: 1 })));
   s.agora += 60e3;
   let r = await a("POST", "/api/programar", { dias: ["2026-12-22"], op: 3 });
   assert.equal(r.s, 409);
   assert.match(r.j.erro, /21\/12\/2026 às 18:00/);
   assert.equal(await conta("2026-12-22"), 1, "nada mudou");
   ok(await a("POST", "/api/programar", prog(["2026-12-22"])));
-  assert.equal(await conta("2026-12-22", "Noturno", "volta"), 1, "volta noturna ainda no prazo");
+  assert.equal(await conta("2026-12-22", "Noite", "volta"), 1, "volta noturna ainda no prazo");
   assert.equal((await a("POST", "/api/programar", prog(["2026-12-23"], { repetir: "todos", ate: "2026-12-22" }))).s, 400);
   assert.equal((await a("POST", "/api/programar", prog(["2026-12-18"]))).s, 400);
   assert.equal((await a("POST", "/api/programar", prog(["2026-12-25"]))).s, 400);
-  assert.equal((await a("POST", "/api/programar", prog(["2026-12-23"], { ida: "Vespertino" }))).s, 400);
+  assert.equal((await a("POST", "/api/programar", prog(["2026-12-23"], { ida: "Tarde" }))).s, 400);
   const cfg = (await adm("GET", "/api/admin/config")).j;
   Object.assign(cfg, { responsavel: "X", contato: "Y" });
-  cfg.prazos.Matutino.ida.hora = "20:00";
+  cfg.prazos.Manhã.ida.hora = "20:00";
   ok(await adm("PUT", "/api/admin/config", cfg));
-  assert.equal((await adm("GET", "/api/admin/config")).j.prazos.Matutino.ida.hora, "20:00");
+  assert.equal((await adm("GET", "/api/admin/config")).j.prazos.Manhã.ida.hora, "20:00");
   ok(await a("POST", "/api/desfazer", { dias: ["2026-12-22"] }));
 });
 
@@ -147,11 +147,11 @@ test("não há limite de passageiros", async t => {
   const { db, adm, novo } = await montar(t), a = await novo("Ana", CPF[1]), b = await novo("Bia", CPF[2]);
   // Um limite gravado por versão antiga é ignorado e some ao salvar os ajustes.
   const cfg = (await adm("GET", "/api/admin/config")).j, gravado = async () => (await db.prepare("SELECT valor FROM config WHERE chave='geral'").get()).valor;
-  await db.prepare("INSERT INTO config(chave,valor) VALUES('geral',?) ON CONFLICT(chave) DO UPDATE SET valor=excluded.valor").run(JSON.stringify({ ...cfg, vagas: { Matutino: { ida: 1, volta: 1 } } }));
+  await db.prepare("INSERT INTO config(chave,valor) VALUES('geral',?) ON CONFLICT(chave) DO UPDATE SET valor=excluded.valor").run(JSON.stringify({ ...cfg, vagas: { Manhã: { ida: 1, volta: 1 } } }));
   ok(await a("POST", "/api/programar", prog(["2027-01-06"])));
   ok(await b("POST", "/api/programar", prog(["2027-01-06"])));
   const d = (await adm("GET", "/api/admin/dia?dia=2027-01-06")).j;
-  assert.equal(d.viagens.Matutino.ida.length, 2);
+  assert.equal(d.viagens.Manhã.ida.length, 2);
   assert.equal("vagas" in d || "vagas" in (await adm("GET", "/api/admin/config")).j, false);
   ok(await adm("PUT", "/api/admin/config", { ...cfg, responsavel: "X", contato: "Y" }));
   assert.doesNotMatch(await gravado(), /vagas/);
@@ -235,7 +235,7 @@ test("números do painel e do relatório", async t => {
   assert.deepEqual([dia("2026-12-22").alunos, dia("2026-12-23").alunos, dia("2026-12-25").motivo, dia("2026-12-26").alunos], [1, 2, "Natal", 0]);
   assert.deepEqual(r.meses, [{ mes: "2026-12", ida: 8, volta: 7 }, { mes: "2027-01", ida: 5, volta: 5 }]);
   assert.deepEqual(r.instituicoes, [{ nome: "UFRN", alunos: 2, ida: 13, volta: 12, embarques: 0, faltas: 1 }]);
-  const o = r.porViagem.find(o => o.turno === "Matutino" && o.dir === "ida");
+  const o = r.porViagem.find(o => o.turno === "Manhã" && o.dir === "ida");
   assert.deepEqual([o.pico, o.diaPico, o.dias], [2, "2026-12-23", 12]);
   assert.equal((await adm("GET", "/api/admin/uso?de=2026-12-21&ate=2026-12-20")).s, 400);
   assert.equal((await adm("GET", "/api/admin/uso?de=2026-01-01&ate=2027-12-20")).s, 400);
@@ -346,15 +346,15 @@ test("motorista, presença, edição e exclusão", async t => {
   ok(await m("POST", "/api/entrar", { cpf: CPF[3], senha: "739251" }));
   await entrarAdm();
   const l = (await m("GET", "/api/embarque")).j;
-  assert.equal(l.viagens.Matutino.ida[0].embarcou, null);
-  assert.ok(!("cpf" in l.viagens.Matutino.ida[0]) && !("naoInformados" in l));
+  assert.equal(l.viagens.Manhã.ida[0].embarcou, null);
+  assert.ok(!("cpf" in l.viagens.Manhã.ida[0]) && !("naoInformados" in l));
   ok(await m("POST", "/api/embarque", { dia: "2026-12-22", dir: "ida", id: a.id, embarcou: true }));
   assert.equal((await m("POST", "/api/embarque", { dia: "2026-12-23", dir: "ida", id: a.id, embarcou: true })).s, 409);
   assert.equal((await m("GET", "/api/embarque?dia=2026-12-10")).s, 403);
   assert.equal((await adm("GET", "/api/admin/uso?de=2026-12-01&ate=2026-12-31")).j.pessoas[0].embarques, 1);
   s.agora = Date.parse("2026-12-23T06:00:00-03:00");
   await entrarAdm();
-  ok(await adm("PUT", `/api/admin/pessoas/${a.id}`, { nome: "Ana B", tel: "84999990000", instituicao: "IFRN", categoria: "Aluno", periodos: ["Vespertino"] }));
+  ok(await adm("PUT", `/api/admin/pessoas/${a.id}`, { nome: "Ana B", tel: "84999990000", instituicao: "IFRN", categoria: "Aluno", periodos: ["Tarde"] }));
   assert.equal(await conta("2026-12-28"), 0, "turno retirado sai do futuro");
   assert.equal(await conta("2026-12-22"), 1, "e fica no passado");
   assert.equal((await a("GET", "/api/avisos")).j[0].titulo, "Seu cadastro mudou");
@@ -365,12 +365,12 @@ test("motorista, presença, edição e exclusão", async t => {
 
 test("vários cadastros com o mesmo CPF", async t => {
   const { s, adm, novo, conta, cliente } = await montar(t), a = await novo("Ana", CPF[1]);
-  const add = (o = {}) => adm("POST", "/api/admin/pessoas", { papel: "aluno", nome: "Ana", cpf: CPF[1], tel: "84999990000", instituicao: "IFRN", categoria: "Aluno", periodos: ["Matutino", "Vespertino"], ...o });
+  const add = (o = {}) => adm("POST", "/api/admin/pessoas", { papel: "aluno", nome: "Ana", cpf: CPF[1], tel: "84999990000", instituicao: "IFRN", categoria: "Aluno", periodos: ["Manhã", "Tarde"], ...o });
   assert.equal((await add({ instituicao: "UFRN" })).s, 409);
   const r = await add();
   ok(r); assert.equal(r.j.pin, null);
   assert.equal((await add()).s, 409);
-  assert.equal((await adm("PUT", "/api/admin/pessoas/" + r.j.id, { nome: "Ana", tel: "84999990000", instituicao: "UFRN", categoria: "Aluno", periodos: ["Matutino"] })).s, 409);
+  assert.equal((await adm("PUT", "/api/admin/pessoas/" + r.j.id, { nome: "Ana", tel: "84999990000", instituicao: "UFRN", categoria: "Aluno", periodos: ["Manhã"] })).s, 409);
   ok(await add({ papel: "motorista" }));
   const adm2 = await add({ papel: "admin" });
   assert.match(adm2.j.pin, /^\d{6}$/); assert.equal(adm2.j.padrao, false, "a administração não usa o padrão");
@@ -380,11 +380,11 @@ test("vários cadastros com o mesmo CPF", async t => {
   ok(await a("POST", "/api/programar", prog(["2026-12-23"])));
   ok(await a("POST", "/api/perfil", { id: r.j.id }));
   assert.equal((await a("GET", "/api/estado")).j.eu.instituicao, "IFRN");
-  const dup = await a("POST", "/api/programar", prog(["2026-12-23"], { volta: "Vespertino" }));
+  const dup = await a("POST", "/api/programar", prog(["2026-12-23"], { volta: "Tarde" }));
   assert.equal(dup.s, 409); assert.match(dup.j.erro, /cadastro UFRN/);
-  ok(await a("POST", "/api/programar", prog(["2026-12-23"], { op: 2, volta: "Vespertino" })));
+  ok(await a("POST", "/api/programar", prog(["2026-12-23"], { op: 2, volta: "Tarde" })));
   assert.equal(await conta("2026-12-23"), 1);
-  assert.equal(await conta("2026-12-23", "Vespertino", "volta"), 1);
+  assert.equal(await conta("2026-12-23", "Tarde", "volta"), 1);
   assert.equal((await adm("POST", "/api/admin/comunicados", { dest: "Todos", titulo: "Oi", texto: "Olá" })).j.enviados, 1);
   assert.equal((await a("GET", "/api/avisos")).j.length, 1);
   const x = cliente();
@@ -436,8 +436,8 @@ test("validade do cadastro", async t => {
   assert.equal(await conta("2027-01-07"), 0, "precisa programar de novo");
   assert.equal(await conta("2026-12-28"), 1, "histórico mantido");
   ok(await a("POST", "/api/programar", prog(["2027-01-07"])));
-  assert.equal((await adm("POST", "/api/admin/pessoas", { papel: "aluno", nome: "Bia", cpf: CPF[2], tel: "84999990000", instituicao: "UFRN", categoria: "Aluno", periodos: ["Matutino"], valido_ate: "2020-01-01" })).s, 400);
-  ok(await adm("POST", "/api/admin/pessoas", { papel: "aluno", nome: "Bia", cpf: CPF[2], tel: "84999990000", instituicao: "UFRN", categoria: "Aluno", periodos: ["Matutino"], valido_ate: "2027-06-30" }));
+  assert.equal((await adm("POST", "/api/admin/pessoas", { papel: "aluno", nome: "Bia", cpf: CPF[2], tel: "84999990000", instituicao: "UFRN", categoria: "Aluno", periodos: ["Manhã"], valido_ate: "2020-01-01" })).s, 400);
+  ok(await adm("POST", "/api/admin/pessoas", { papel: "aluno", nome: "Bia", cpf: CPF[2], tel: "84999990000", instituicao: "UFRN", categoria: "Aluno", periodos: ["Manhã"], valido_ate: "2027-06-30" }));
   assert.equal((await adm("GET", "/api/admin/pessoas")).j.find(p => p.nome === "Bia").valido_ate, "2027-06-30");
 });
 
@@ -466,22 +466,22 @@ test("termo de responsabilidade", async t => {
 test("aviso de atraso", async t => {
   const { s, adm, entrarAdm, novo } = await montar(t), a = await novo("Ana", CPF[1]), b = await novo("Bia", CPF[2]), m = await novo("Zé", CPF[3], [], "motorista");
   ok(await a("POST", "/api/programar", prog(["2026-12-22"])));
-  const aviso = { turno: "Matutino", dir: "ida", min: 15, motivo: "pneu furado." };
+  const aviso = { turno: "Manhã", dir: "ida", min: 15, motivo: "pneu furado." };
   assert.equal((await m("POST", "/api/atraso", aviso)).s, 409, "ninguém hoje");
   s.agora = Date.parse("2026-12-22T06:00:00-03:00");
   ok(await m("POST", "/api/entrar", { cpf: CPF[3], senha: "739251" })); await entrarAdm();
   assert.equal((await a("POST", "/api/atraso", aviso)).s, 403);
   assert.equal((await m("POST", "/api/atraso", { ...aviso, min: 7 })).s, 400);
   assert.equal((await m("POST", "/api/atraso", aviso)).j.avisados, 1);
-  assert.equal((await a("GET", "/api/avisos")).j[0].corpo, "A ida do turno Matutino de hoje, 22/12, vai atrasar cerca de 15 minutos. Motivo: pneu furado.");
+  assert.equal((await a("GET", "/api/avisos")).j[0].corpo, "A ida da manhã de hoje, 22/12, vai atrasar cerca de 15 minutos. Motivo: pneu furado.");
   assert.equal((await b("GET", "/api/avisos")).j.length, 0);
-  ok(await adm("POST", "/api/atraso", { turno: "Noturno", dir: "volta", min: 0 }));
-  assert.equal((await a("GET", "/api/avisos")).j[0].corpo, "A volta do turno Noturno de hoje, 22/12, vai atrasar. Ainda não há previsão.");
+  ok(await adm("POST", "/api/atraso", { turno: "Noite", dir: "volta", min: 0 }));
+  assert.equal((await a("GET", "/api/avisos")).j[0].corpo, "A volta da noite de hoje, 22/12, vai atrasar. Ainda não há previsão.");
 });
 
 test("comunicado chega só aos destinatários", async t => {
-  const { adm, novo } = await montar(t), a = await novo("Ana", CPF[1]), b = await novo("Bia", CPF[2], ["Vespertino"]);
-  assert.equal((await adm("POST", "/api/admin/comunicados", { dest: "Vespertino", titulo: "Oi", texto: "Olá" })).j.enviados, 1);
+  const { adm, novo } = await montar(t), a = await novo("Ana", CPF[1]), b = await novo("Bia", CPF[2], ["Tarde"]);
+  assert.equal((await adm("POST", "/api/admin/comunicados", { dest: "Tarde", titulo: "Oi", texto: "Olá" })).j.enviados, 1);
   assert.equal((await a("GET", "/api/avisos")).j.length, 0);
   const n = (await b("GET", "/api/avisos")).j;
   assert.equal(n.length, 1);
@@ -529,4 +529,55 @@ test("rotina agendada, cópia diária e notificação", async t => {
   const pub = await crypto.subtle.importKey("raw", b, { name: "ECDSA", namedCurve: "P-256" }, false, ["verify"]);
   assert.ok(await crypto.subtle.verify({ name: "ECDSA", hash: "SHA-256" }, pub, Buffer.from(ass, "base64url"), Buffer.from(h + "." + c)), "assinatura válida");
   assert.equal(saidas[0][1].body, undefined, "nenhum dado pessoal vai junto");
+});
+
+test("aviso e desativação de várias pessoas de uma vez", async t => {
+  const { adm, novo, conta } = await montar(t), a = await novo("Ana", CPF[1]), b = await novo("Bia", CPF[2]), m = await novo("Moto", CPF[3], [], "motorista");
+  const eu = (await adm("GET", "/api/estado")).j.eu.id, U = "/api/admin/pessoas/desativar", C = "/api/admin/comunicados", x = { titulo: "Oi", texto: "Olá" };
+  assert.equal((await adm("POST", C, { ...x, ids: [a.id, m.id] })).j.enviados, 1, "só alunos recebem");
+  assert.equal((await a("GET", "/api/avisos")).j.length, 1);
+  assert.equal((await b("GET", "/api/avisos")).j.length, 0);
+  assert.equal((await adm("GET", C)).j[0].dest, "Pessoas escolhidas");
+  assert.equal((await adm("POST", C, { ...x, ids: [m.id] })).s, 400);
+  for (const ids of [[], "1", ["1"], [1.5]]) { assert.equal((await adm("POST", C, { ...x, ids })).s, 400); assert.equal((await adm("POST", U, { ids })).s, 400); }
+  assert.equal((await a("POST", U, { ids: [b.id] })).s, 403, "só a administração");
+  ok(await a("POST", "/api/programar", prog(["2026-12-23"])));
+  assert.equal((await adm("POST", U, { ids: [a.id, eu] })).s, 400);
+  assert.equal(await conta("2026-12-23"), 1, "nada muda quando a lista é recusada");
+  assert.equal((await adm("POST", U, { ids: [a.id, m.id] })).j.desativados, 2);
+  assert.equal(await conta("2026-12-23"), 0, "viagem futura cancelada");
+  assert.equal((await a("GET", "/api/avisos")).s, 401, "perde o acesso");
+  ok(await b("GET", "/api/avisos"));
+  assert.equal((await adm("POST", U, { ids: [a.id, b.id] })).j.desativados, 1, "quem já estava desativado não conta");
+});
+
+test("nomes antigos dos turnos são trocados na atualização e ao restaurar uma cópia antiga", async t => {
+  const { adm, novo, db, entrarAdm } = await montar(t), a = await novo("Ana", CPF[1]), q = async c => (await pg.query(c)).rows;
+  ok(await a("POST", "/api/programar", prog(["2026-12-23"], { repetir: "semana", ate: "2027-02-01" }))); ok(await a("POST", "/api/programar", prog(["2026-12-24"])));
+  const antigo = "(replace(replace(replace(X,'Manhã','Matutino'),'Tarde','Vespertino'),'Noite','Noturno'))", velho = c => `${c}=${antigo.replace("X", c)}`;
+  await pg.exec(`UPDATE transporte.usuarios SET ${["periodos", "per_ida", "per_volta"].map(velho)}; UPDATE transporte.excecoes SET ${["ida", "volta"].map(velho)}; UPDATE transporte.repeticoes SET ${["ida", "volta"].map(velho)};
+    INSERT INTO transporte.presencas VALUES(${a.id},'2026-12-10','ida','Vespertino',1); INSERT INTO transporte.comunicados(dest,titulo,texto,criado,enviados) VALUES('Noturno','Oi','Turno Noturno','2026-12-01',1);
+    INSERT INTO transporte.config VALUES('geral','{"prazos":{"Matutino":1},"contato":"Setor Matutino"}') ON CONFLICT(chave) DO UPDATE SET valor=excluded.valor;`);
+  await db.exec(`INSERT INTO copias(nome,quando,tipo,dados) SELECT 'antiga','2026-12-20T00:00','manual', json_build_object(${["usuarios", "termos", "excecoes", "repeticoes", "bloqueios", "feriados", "presencas", "comunicados", "notificacoes", "instituicoes"].map(x => `'${x}',(SELECT COALESCE(json_agg(x),'[]'::json) FROM ${x} x)`)}, 'config',(SELECT json_agg(x) FROM config x WHERE x.chave='geral'))::text`);
+  const conferir = async () => {
+    assert.deepEqual((await q(`SELECT periodos,per_ida,per_volta FROM transporte.usuarios WHERE id=${a.id}`))[0], { periodos: '["Manhã","Noite"]', per_ida: "Manhã", per_volta: "Manhã" });
+    for (const x of ["excecoes", "repeticoes"]) assert.deepEqual(await q("SELECT ida,volta FROM transporte." + x), [{ ida: "Manhã", volta: "Noite" }], x);
+    assert.equal((await q("SELECT turno FROM transporte.presencas"))[0].turno, "Tarde");
+    assert.deepEqual((await q("SELECT dest,texto FROM transporte.comunicados"))[0], { dest: "Noite", texto: "Turno Noturno" });
+    assert.deepEqual(JSON.parse((await q("SELECT valor FROM transporte.config WHERE chave='geral'"))[0].valor), { prazos: { Manhã: 1 }, contato: "Setor Matutino" });
+  };
+  await pg.query("SELECT transporte.converter_turnos()"); await conferir();
+  await pg.exec("DELETE FROM transporte.excecoes; DELETE FROM transporte.config WHERE chave='geral'");
+  await entrarAdm(); ok(await adm("POST", "/api/admin/copias/restaurar", { nome: "antiga", senha: "senha-bem-longa" })); await conferir();
+});
+
+test("repetição nova substitui a anterior e a volta a confirmar não é mais aceita", async t => {
+  const { novo, conta, db } = await montar(t), a = await novo("Ana", CPF[1]);
+  ok(await a("POST", "/api/programar", prog(["2026-12-28"], { repetir: "todos", ate: "2027-03-31" })));
+  ok(await a("POST", "/api/programar", prog(["2027-01-04"], { op: 1, repetir: "todos", ate: "2027-01-29" })));
+  assert.equal(await conta("2026-12-30", "Noite", "volta"), 1, "antes da troca vale a primeira");
+  assert.deepEqual([await conta("2027-01-13"), await conta("2027-01-13", "Noite", "volta")], [1, 0], "depois vale a nova");
+  assert.equal(await conta("2027-02-03"), 0, "a anterior não reaparece quando a nova acaba");
+  assert.equal(Number((await db.prepare("SELECT COUNT(*) AS n FROM repeticoes").get()).n), 2);
+  assert.equal((await a("POST", "/api/programar", prog(["2026-12-23"], { op: 4 }))).s, 400);
 });

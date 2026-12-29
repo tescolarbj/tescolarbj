@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data: https://site.bomjesus.rn.gov.br https://tile.openstreetmap.org; connect-src 'self' https://*.supabase.co wss://*.supabase.co http://localhost:* ws://localhost:*; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' data: https://site.bomjesus.rn.gov.br https://tile.openstreetmap.org; connect-src 'self' https://*.supabase.co wss://*.supabase.co http://localhost:* ws://localhost:*; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'self'">
 <meta name="referrer" content="no-referrer">
 <meta name="theme-color" content="#0b477d">
 <title>TRILHUS</title>
@@ -22,7 +22,7 @@
 <div id="rede" role="alert" hidden>Sem internet. As alterações não serão salvas.</div>
 <div id="app"></div>
 <div id="msg" role="status" aria-live="polite" hidden></div>
-<dialog id="folha" aria-labelledby="folha-titulo"></dialog>
+<dialog id="folha" closedby="none" aria-labelledby="folha-titulo"></dialog>
 <noscript>Este sistema precisa de JavaScript ativado.</noscript>
 </body>
 </html>

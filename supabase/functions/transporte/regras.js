@@ -1,5 +1,5 @@
 // Regra única de programação. Todas as telas e contagens passam por resolver().
-export const TURNOS = ["Matutino", "Vespertino", "Noturno"];
+export const TURNOS = ["Manhã", "Tarde", "Noite"];
 export const DIRECOES = ["ida", "volta"];
 export const OPCOES = [
   { nome: "Ida e volta", ida: true, volta: true },

@@ -79,6 +79,18 @@ function nucleo({ con, relogio, codigo, contadas = null, aparelhos = [], sinais 
     const t = (await termo()), aceito = (await cadastros(u)).filter(x => x.papel === "aluno" && x.termo_em).sort((a, b) => b.termo_versao - a.termo_versao)[0];
     return { versao: t.versao, texto: t.texto, pendente: u.papel === "aluno" && !!t.texto && aceito?.termo_versao !== t.versao, em: aceito?.termo_em || null };
   }
+  const escolhidas = async ids => {
+    exigir(Array.isArray(ids) && ids.length && ids.length <= 500 && ids.every(Number.isInteger), "Escolha pelo menos uma pessoa.");
+    const s = new Set(ids);
+    return (await q("SELECT * FROM usuarios")).filter(u => s.has(u.id));
+  };
+  const desativar = async (autor, u) => {
+    await run("UPDATE usuarios SET inativo_desde=? WHERE id=?", hoje(), u.id);
+    await run("DELETE FROM sessoes WHERE usuario=?", u.id);
+    await run("DELETE FROM inscricoes WHERE usuario=?", u.id);
+    await encerrarFuturo(u.id, "");
+    await registrar(autor, "Desativou o acesso", u.id);
+  };
   const umPorPessoa = l => [...new Map(l.map(u => [u.cpf, u.id])).values()];
   // Todos os alunos ativos, desde que o período tenha algum dia que teria ônibus (ctx sem o bloqueio em questão).
   const avisaveis = async (de, ate, bloqueios) => {
@@ -398,10 +410,10 @@ function nucleo({ con, relogio, codigo, contadas = null, aparelhos = [], sinais 
       return dias.map(d => diaDoAluno(c.eu, d, ctx, prazos));
     }],
     ["POST", "/api/programar", "aluno", async c => {
-      const { op, repetir = "nao", ate } = c.b, o = Number.isInteger(op) && OPCOES[op], per = JSON.parse(c.eu.periodos);
+      const { op, repetir = "nao", ate } = c.b, o = Number.isInteger(op) && op !== R.A_CONFIRMAR && OPCOES[op], per = JSON.parse(c.eu.periodos);
       const dias = (await validarDias(c.b.dias, (await bloqueiosTodos())));
       const fim = c.eu.valido_ate;
-      exigir(!vencidoEm(c.eu, dias.at(-1)), `Seu cadastro vale até ${fim && R.dataBR(fim)}. Para programar depois disso, renove pessoalmente na administração.`, 409);
+      exigir(!vencidoEm(c.eu, dias.at(-1)), `Seu cadastro vale até ${fim && R.dataBR(fim)}. Para programar depois disso, renove pessoalmente na Sec. de Educação.`, 409);
       exigir(o, "Escolha como vai usar o ônibus.");
       const ida = o.ida ? c.b.ida : null, volta = o.volta ? c.b.volta : null;
       exigir((!o.ida || per.includes(ida)) && (!o.volta || per.includes(volta)), "Escolha um turno do seu cadastro.");
@@ -422,6 +434,10 @@ function nucleo({ con, relogio, codigo, contadas = null, aparelhos = [], sinais 
           const s = repetir === "todos" ? -1 : R.diaSemana(d);
           if (semanas.has(s)) continue;
           semanas.add(s);
+          // A repetição nova substitui a anterior dali em diante, para não sobrar uma escondida por baixo.
+          const mesma = s === -1 ? "" : "AND semana=?", qual = s === -1 ? [] : [s];
+          (await run(`DELETE FROM repeticoes WHERE usuario=? AND de>=? ${mesma}`, c.eu.id, d, ...qual));
+          (await run(`UPDATE repeticoes SET ate=? WHERE usuario=? AND ate>=? ${mesma}`, R.somaDias(d, -1), c.eu.id, d, ...qual));
           (await run("INSERT INTO repeticoes(usuario,semana,de,ate,op,ida,volta) VALUES(?,?,?,?,?,?,?)", c.eu.id, s, d, ate, op, ida, volta));
         }
       }));
@@ -479,7 +495,7 @@ function nucleo({ con, relogio, codigo, contadas = null, aparelhos = [], sinais 
       const tempo = min === 60 ? "cerca de 1 hora" : min ? `cerca de ${min} minutos` : "";
       const ids = (await transacao(async () => {
         (await registrar(c.eu.id, "Avisou atraso", null, `${dir}, ${turno}: ${tempo || "sem previsão"}`));
-        return (await notificar(lista.map(p => p.id), "Ônibus atrasado", `A ${dir} do turno ${turno} de hoje, ${R.dataBR(h).slice(0, 5)}, vai atrasar${tempo ? " " + tempo : ". Ainda não há previsão"}.${motivo ? ` Motivo: ${motivo.replace(/\.+$/, "")}.` : ""}`));
+        return (await notificar(lista.map(p => p.id), "Ônibus atrasado", `A ${dir} da ${turno.toLowerCase()} de hoje, ${R.dataBR(h).slice(0, 5)}, vai atrasar${tempo ? " " + tempo : ". Ainda não há previsão"}.${motivo ? ` Motivo: ${motivo.replace(/\.+$/, "")}.` : ""}`));
       }));
       empurrar(ids);
       return { avisados: ids.length };
@@ -576,7 +592,7 @@ function nucleo({ con, relogio, codigo, contadas = null, aparelhos = [], sinais 
         const tirados = JSON.parse(u.periodos).filter(p => !d.periodos.includes(p));
         for (const p of tirados) (await encerrarFuturo(u.id, "AND (ida=? OR volta=?)", p, p));
         (await registrar(c.eu.id, "Editou o cadastro", u.id));
-        return tirados.length ? (await notificar([u.id], "Seu cadastro mudou", `Você não usa mais o turno ${tirados.join(" e ")}. Confira sua agenda e programe de novo os dias afetados.`)) : [];
+        return tirados.length ? (await notificar([u.id], "Seu cadastro mudou", `Você não usa mais o transporte da ${tirados.join(" e da ").toLowerCase()}. Confira sua agenda e programe de novo os dias afetados.`)) : [];
       }));
       empurrar(novos);
       return {};
@@ -612,18 +628,19 @@ function nucleo({ con, relogio, codigo, contadas = null, aparelhos = [], sinais 
       (await registrar(c.eu.id, padrao ? "Voltou o PIN para o padrão" : "Gerou nova senha provisória", u.id));
       return { padrao, pin: padrao ? null : pin };
     }],
+    ["POST", "/api/admin/pessoas/desativar", "admin", async c => {
+      const l = (await escolhidas(c.b.ids)).filter(u => !u.inativo_desde);
+      exigir(!l.some(u => u.id === c.eu.id), "Você não pode desativar o próprio acesso.");
+      await transacao(async () => { for (const u of l) await desativar(c.eu.id, u); });
+      return { desativados: l.length };
+    }],
     ["POST", "/api/admin/pessoas/:id/ativo", "admin", async c => {
       const u = (await pessoa(c.id));
       exigir(u.id !== c.eu.id, "Você não pode desativar o próprio acesso.");
       (await transacao(async () => {
-        if (c.b.ativo) (await run("UPDATE usuarios SET inativo_desde=NULL WHERE id=?", u.id));
-        else {
-          (await run("UPDATE usuarios SET inativo_desde=? WHERE id=?", hoje(), u.id));
-          (await run("DELETE FROM sessoes WHERE usuario=?", u.id));
-          (await run("DELETE FROM inscricoes WHERE usuario=?", u.id));
-          (await encerrarFuturo(u.id, ""));
-        }
-        (await registrar(c.eu.id, c.b.ativo ? "Reativou o acesso" : "Desativou o acesso", u.id));
+        if (!c.b.ativo) return await desativar(c.eu.id, u);
+        await run("UPDATE usuarios SET inativo_desde=NULL WHERE id=?", u.id);
+        await registrar(c.eu.id, "Reativou o acesso", u.id);
       }));
       return {};
     }],
@@ -735,10 +752,12 @@ function nucleo({ con, relogio, codigo, contadas = null, aparelhos = [], sinais 
     }],
     ["GET", "/api/admin/comunicados", "admin", async () => (await q("SELECT * FROM comunicados ORDER BY id DESC LIMIT 100"))],
     ["POST", "/api/admin/comunicados", "admin", async c => {
-      const titulo = texto(c.b.titulo, 100, "título"), corpo = texto(c.b.texto, 2000, "mensagem"), dest = c.b.dest;
-      exigir(["Todos", ...TURNOS, "Alunos", "Estagiários"].includes(dest), "Escolha os destinatários.");
+      const titulo = texto(c.b.titulo, 100, "título"), corpo = texto(c.b.texto, 2000, "mensagem");
+      const quem = c.b.ids ? new Set((await escolhidas(c.b.ids)).map(u => u.id)) : null, dest = quem ? "Pessoas escolhidas" : c.b.dest;
+      exigir(quem || ["Todos", ...TURNOS, "Alunos", "Estagiários"].includes(dest), "Escolha os destinatários.");
       const ids = (await transacao(async () => {
-        const alvo = umPorPessoa((await alunos()).filter(u => !u.inativo_desde && (dest === "Todos" || dest === u.categoria + "s" || JSON.parse(u.periodos).includes(dest))));
+        const alvo = umPorPessoa((await alunos()).filter(u => !u.inativo_desde && (quem ? quem.has(u.id) : dest === "Todos" || dest === u.categoria + "s" || JSON.parse(u.periodos).includes(dest))));
+        exigir(!quem || alvo.length, "Nenhuma das pessoas escolhidas recebe avisos.");
         (await run("INSERT INTO comunicados(dest,titulo,texto,criado,enviados) VALUES(?,?,?,?,?)", dest, titulo, corpo, agora(), alvo.length));
         (await registrar(c.eu.id, "Publicou comunicado", null, dest));
         return (await notificar(alvo, titulo, corpo));
@@ -789,7 +808,7 @@ function nucleo({ con, relogio, codigo, contadas = null, aparelhos = [], sinais 
     for (const u of (await alunos())) {
       if (u.inativo_desde) continue;
       if (u.valido_ate) {
-        const fim = R.dataBR(u.valido_ate), como = "A renovação é presencial, na administração.";
+        const fim = R.dataBR(u.valido_ate), como = "A renovação é presencial, na Sec. de Educação.";
         const caso = vencidoEm(u, h) ? ["venceu", "Seu cadastro venceu", `O cadastro em ${u.instituicao} venceu em ${fim}. ${como} Até lá, não é possível programar viagens.`]
           : h >= R.somaDias(u.valido_ate, -7) ? ["7", "Seu cadastro está vencendo", `O cadastro em ${u.instituicao} vale até ${fim}. ${como}`]
           : h >= R.somaDias(u.valido_ate, -30) ? ["30", "Renove seu cadastro", `O cadastro em ${u.instituicao} vale até ${fim}. ${como}`] : null;
@@ -804,7 +823,7 @@ function nucleo({ con, relogio, codigo, contadas = null, aparelhos = [], sinais 
         if (t >= l || emTresHoras < l) continue;
         const ate = `até ${R.dataBR(l.slice(0, 10)).slice(0, 5)} às ${l.slice(11)}`, dia = R.dataBR(d).slice(0, 5);
         avisar.push(...(caso[0] === "ida"
-          ? (await umaVez([u.id], "Programe seu transporte", `Você ainda não informou se vai de ônibus em ${dia}. Responda ${ate}.`, "lembrete-ida-" + d))
+          ? (await umaVez([u.id], "Programe seu transporte", `Você ainda não informou se vai no ônibus em ${dia}. Responda ${ate}.`, "lembrete-ida-" + d))
           : (await umaVez([u.id], "Confirme sua volta", `Sua volta de ${dia} está a confirmar. Responda ${ate}.`, "lembrete-volta-" + d))));
       }
     }

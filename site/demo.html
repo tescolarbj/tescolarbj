@@ -368,10 +368,222 @@ input[aria-invalid=true]{border-color:var(--er);box-shadow:0 0 0 1px var(--er)}
 /* Cópia da folha que encolhe ao fechar. */
 dialog.copia{position:fixed;inset:0;z-index:7;pointer-events:none;overflow:hidden}.copia-fundo{position:fixed;inset:0;z-index:6;background:#0008;pointer-events:none}
 @media print{.copia,.copia-fundo{display:none}}
+/* Pessoas: ordem das colunas, seleção de várias e cadastro ao lado da lista */
+.risco{background:#b3261e;color:#fff}
+.gente i{font-style:normal}.ordem{display:none}
+.cab-lista{display:flex;align-items:center;justify-content:space-between;gap:4px 14px;min-height:44px}.cab-lista>*{margin:0;white-space:nowrap}
+label.ln{margin:0;font-weight:inherit;cursor:pointer}label.ln input{width:22px;height:22px;margin:0;flex:none;accent-color:var(--azt)}label.ln>span{flex:1}
+label.ln:has(:checked){background:var(--par-f);border-radius:10px;margin:0 -8px;padding-left:8px;padding-right:8px}
+.lote{position:sticky;bottom:calc(90px + env(safe-area-inset-bottom,0px));z-index:1;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:4px 12px;margin-top:12px;padding:8px 14px;background:var(--sf);border:1px solid var(--ln);border-radius:18px;box-shadow:0 8px 28px #0b1f3340}
+.lote[hidden]{display:none}.lote>div{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px}.lote .bot{margin:0}.lote button:disabled{opacity:.5}
+.nomes{max-height:24vh;overflow:auto;margin-bottom:12px;padding:10px 14px;background:var(--bg);border-radius:12px;line-height:1.6}
+dialog.lateral{position:fixed;inset:0 0 0 auto;z-index:3;width:min(420px,100%);max-width:none;height:100%;max-height:none;margin:0;border-radius:0;border-left:1px solid var(--ln);box-shadow:-10px 0 30px #0b1f3326}
+dialog.copia.lateral{inset:0 0 0 auto;z-index:7}
+@media print{dialog.lateral,.lote{display:none}}
+@media screen and (min-width:900px) and (min-height:480px){
+  .lote{bottom:20px}
+  .ordem{display:flex;gap:0 20px;border-bottom:1px solid var(--ln)}
+  .ordem button{display:flex;align-items:center;gap:6px;min-height:44px;padding:0;font-size:14px;font-weight:600;color:var(--mu)}.ordem button:hover,.ordem [aria-pressed=true]{color:var(--azt)}
+  .ordem svg{width:12px;height:12px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;opacity:0}.ordem button:hover svg{opacity:.5}.ordem [aria-pressed=true] svg{opacity:1}
+}
+@media screen and (min-width:1180px) and (min-height:480px){
+  .gente .ln>span,.ordem{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr) minmax(0,.9fr);gap:16px}
+  .gente .ln small{display:contents}.gente i{font-size:14px;color:var(--mu)}.gente .sp{display:none}
+  .ordem{padding-right:230px}.gente:has(label.ln)>.ordem{padding:0 0 0 32px}label.ln{min-height:56px}
+  :root:has(#folha.lateral[open]) #app.largo:has(>nav){padding-right:420px}
+  :root:has(#folha.lateral[open]) #msg{right:448px}
+  :root:has(#folha.lateral[open]) .cab-lista{clear:both}
+  :root:has(#folha.lateral[open]) .ordem{display:flex;padding:0}
+  :root:has(#folha.lateral[open]) .gente .ln>span,:root:has(#folha.lateral[open]) .gente .ln small{display:block}
+  :root:has(#folha.lateral[open]) .gente .sp{display:inline}
+  :root:has(#folha.lateral[open]) .gente .acs{min-width:0}
+  :root:has(#folha.lateral[open]) .gente .acs [data-a=novopin],:root:has(#folha.lateral[open]) .gente .acs [data-a=renovar]{display:none}
+  :root:has(#folha.lateral[open]) .gente .atual{background:var(--par-f);border-radius:10px;margin:0 -8px;padding-left:8px;padding-right:8px}
+}
 
 .conta svg{width:26px;height:26px;flex:none;fill:none;stroke:var(--azt);stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}.conta small{display:block;font-weight:400;color:var(--mu)}
 .entrada .nota.esq{text-align:left;margin:4px 0 12px}.entrada details{margin-top:16px}.entrada details form{margin-top:12px}
 #abrindo{max-width:420px;margin:30vh auto 0;padding:0 24px;text-align:center}
+
+/* ===== Novo visual (em avaliação, só na demonstração) ===== */
+:root{--asf:#072f55;--az2:#145694;--bg:#f3f6fa;--sb:none}
+:root[data-tema=dark]{--asf:#1c3047;--az2:#1b4d7d;--bg:#0c1520}
+body{font-family:Overpass,system-ui,"Segoe UI",Roboto,sans-serif;font-size:17px;line-height:1.4}
+small,.nota,.legenda{font-size:15px}
+h2{font-size:20px;font-weight:800;line-height:1.2;letter-spacing:-.005em}
+h3{font-size:17px;font-weight:700}
+.bx{border:1px solid var(--ln);border-radius:12px;box-shadow:none}
+.pri,.bot,.hero .acoes button{border-radius:10px;font-weight:700}
+input,select,textarea{border-radius:10px}
+.tag{border-radius:6px;padding:3px 9px;font-size:14px}
+header h1{font-size:21px;font-weight:800}header p{font-size:15px}
+.tema{border-radius:10px}.sair{border-radius:10px}
+.abas{border-radius:10px;padding:0;gap:0;background:none;border-bottom:2px solid var(--ln);border-radius:0}
+.abas button{border-radius:0;color:var(--mu);font-weight:600;margin-bottom:-2px;border-bottom:4px solid transparent}
+.abas [aria-pressed=true]{background:none;color:var(--tx);font-weight:800;border-bottom-color:var(--am)}
+
+/* Menu do celular: preso à borda, sem cobrir a lista */
+@media not all and (min-width:900px) and (min-height:480px){
+  nav,.largo nav{left:0;right:0;bottom:0;max-width:none;border-radius:0;border-width:1px 0 0;box-shadow:none;padding:0 6px env(safe-area-inset-bottom,0)}
+  nav button{min-height:64px;border-radius:0}
+  nav .desliza{background:none;border-top:4px solid var(--am);border-radius:0}
+  nav [aria-current]{color:var(--azt);font-weight:800}
+  #app{padding-bottom:calc(84px + env(safe-area-inset-bottom,0px))}
+}
+
+/* Entrada: desenho intacto, só o formulário muda */
+.entrada>h2{letter-spacing:0;font-size:22px}
+.entrada .bx{border-radius:16px}.entrada .amarelo{font-size:19px;font-weight:800;min-height:54px}
+
+/* Ônibus a caminho: faixa amarela */
+.faixa{display:flex;align-items:center;gap:12px;width:100%;text-align:left;background:var(--am);color:#14263a;padding:12px 16px;min-height:64px}
+.faixa .onibus-marca{width:34px;height:38px;margin:0;color:#14263a;flex:none}.faixa .onibus-marca path:nth-child(2){fill:#fff}
+.faixa span{flex:1;min-width:0}.faixa b{display:block;font-size:18px;font-weight:800;line-height:1.2}.faixa small{color:#14263a}
+.faixa u{flex:none;font-weight:800;text-underline-offset:4px}
+
+/* Pergunta do dia: continua o azul do cabeçalho */
+.inicio{padding:0}
+.pergunta{background:var(--az);color:#fff;padding:20px 16px 24px}
+.pergunta h2{font-size:30px;font-weight:800;line-height:1.1;margin:0;text-wrap:balance}
+.pergunta p{color:#dbe8f4;margin-top:8px}
+.pergunta .trechos div{border-radius:10px}
+.pergunta .acoes{display:flex;gap:10px;margin-top:18px}.pergunta .acoes button{flex:1 1 0;min-height:54px;border-radius:10px;font-weight:800;font-size:18px;padding:8px}
+.pergunta .vazado{font-weight:700}
+
+/* A estrada da semana */
+.semana2{padding:24px 16px 0}.semana2 h2{margin:0 0 12px}
+.rota{list-style:none;margin:0;padding:0}
+.rota li{position:relative;display:grid;grid-template-columns:44px 66px minmax(0,1fr) auto;align-items:center;gap:0 10px;min-height:68px}
+.rota li:before{content:"";position:absolute;left:0;top:0;bottom:0;width:44px;background:var(--asf)}
+.rota li:after{content:"";position:absolute;left:20px;top:0;bottom:0;width:4px;background:repeating-linear-gradient(transparent 0 8px,#fff 8px 20px)}
+.rota li:first-child:after{top:60px}.rota li:first-child:before{border-radius:8px 8px 0 0}.rota li:last-child:before{border-radius:0 0 8px 8px}
+.parada{position:relative;z-index:1;justify-self:center;width:28px;height:28px;border-radius:50%;background:#fff;display:grid;place-items:center;box-shadow:0 0 0 4px var(--asf)}
+.parada .pto{width:14px;height:14px}.parada .pto.nao{height:5px!important;margin:0}
+:root[data-tema=dark] .parada{--p-ok:#23935c;--p-par:#2478c4;--p-pend:#c98a00;--p-nao:#7d8d9d;--p-sem:#d92d20}
+.rota .hoje .parada{width:27.5px;height:30px;background:none;box-shadow:none;border-radius:0}.rota .onibus-marca{width:27.5px;height:30px;margin:0;color:#fff}
+
+.rota time{line-height:1.15}.rota time b{display:block;font-size:22px;font-weight:800;font-variant-numeric:tabular-nums}.rota time small{font-size:15px}
+.rota .sit b{display:block;font-weight:700;font-size:16px}.rota .sec{font-size:16px}.rota .sit.pend b{color:var(--pend-t)}
+.rota .sec{padding:10px 4px;font-weight:700}
+.rota .fds{min-height:44px;color:var(--mu)}.rota .fds .parada{visibility:hidden}.rota .fds span:last-child{grid-column:2/-1}
+.barra.topo-dia{align-items:stretch}.barra.topo-dia input{margin:0}.barra.topo-dia .bot{flex:none}@media(max-width:599px){.quadro.com-total{grid-template-columns:auto repeat(3,minmax(0,1fr)) minmax(0,.7fr)}.quadro.com-total span:not(.q-l){font-size:13.5px;padding-left:0;padding-right:0}}
+
+/* Quadro de viagens */
+.quadro{background:var(--asf);color:#fff;border-radius:12px;padding:6px;display:grid;grid-template-columns:auto repeat(3,minmax(0,1fr));gap:4px;margin:14px 0 18px}
+.quadro span{font-weight:600;font-size:15px;color:#c9dbec;padding:8px 4px 4px;text-align:center}.quadro .q-l{text-align:left;padding:0 10px 0 8px;align-self:center;font-weight:800;color:#fff;font-size:17px}
+.quadro button,.quadro .tot{min-height:58px;border-radius:8px;font-size:30px;font-weight:800;line-height:1;font-variant-numeric:tabular-nums;color:#fff;background:#ffffff14;padding-top:4px}
+.quadro button:hover{background:#ffffff2b}.quadro button[aria-pressed=true]{background:var(--am);color:#14263a}
+.quadro .tot{background:none;color:var(--am);display:grid;place-items:center;padding:4px 0 0}
+.quadro.com-total{grid-template-columns:auto repeat(3,minmax(0,1fr)) minmax(0,.8fr)}
+.lista-cab{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:2px 14px}.lista-cab h2{margin:0}.lista-cab span{color:var(--mu)}
+.links{display:flex;gap:20px;margin:2px 0 4px}.links .bot,.links .sec{border:0;padding:8px 0;min-height:44px;background:none;color:var(--azt);font-weight:700}
+.chamada{border-top:2px solid var(--tx)}.chamada .ln{padding:9px 0}.chamada .ln>span{font-weight:700;font-size:18px;line-height:1.2}.chamada small{font-weight:400;margin-top:2px}
+.pres{gap:0}.pres button{min-height:48px;padding:10px 12px;font-weight:600;border-radius:10px 0 0 10px;background:var(--sf)}.pres button+button{border-radius:0 10px 10px 0;margin-left:-1px}
+.pres [aria-pressed=true]{background:var(--vd)}
+.pend-l .ln{padding:12px 0}.pend-l{padding-top:4px;padding-bottom:4px}
+
+@media screen and (min-width:900px) and (min-height:480px){
+  /* Menu azul com a marca; o conteúdo ganha um cabeçalho leve */
+  nav,.largo nav{background:var(--az);border:0;padding:20px 0}
+  .marca,:root[data-tema=dark] .marca{color:#fff;padding:4px 20px 26px}
+  nav button{color:#dbe8f4;border-radius:0;min-height:52px;padding:0 24px;font-size:17px;font-weight:600}
+  nav button:not([aria-current]):hover{background:#ffffff14;color:#fff}
+  .desliza{border-radius:0;background:var(--asf);border-left:6px solid var(--am)}
+  nav [aria-current]{color:#fff;font-weight:800}
+  #app:has(>nav)>header{background:var(--bg);color:var(--tx);padding-top:26px;padding-bottom:0;min-height:0}
+  #app:has(>nav)>header h1{font-size:30px;line-height:1.1}#app:has(>nav)>header p{color:var(--mu);font-size:17px}
+  .tema,.sair{background:none;color:var(--azt)}.sair:hover,.tema:hover{background:var(--par-f)}
+  #app:has(>nav)>.pref{width:236px}
+  .barra>.abas{max-width:none}
+  .inicio{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px 36px;align-items:start}
+  #app:has(>nav)>main.inicio{padding:24px 32px}
+  .inicio #trilha{grid-column:1/-1}.inicio #trilha:empty{display:none}.faixa{border-radius:12px;padding:14px 20px}
+  .pergunta{border-radius:12px;padding:28px}.pergunta h2{font-size:36px}
+  .semana2{padding:0}
+  .dia-adm{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:0 36px;align-items:start}
+  .dia-adm .quadro{margin-top:4px}.dia-adm .quadro button,.dia-adm .quadro .tot{min-height:74px;font-size:38px}
+  .dia-adm .duas-col{columns:2;column-gap:32px}.dia-adm .duas-col .ln{break-inside:avoid}
+  .barra.topo-dia{align-items:center;gap:0 20px;margin-bottom:10px}.barra.topo-dia>.abas{flex:1 1 380px;margin:0}
+  .barra.topo-dia>label{flex:0 0 170px}.barra.topo-dia input{margin:0;padding:10px}
+}
+.recados{padding:16px 16px 4px;background:var(--bg)}.recados:empty{display:none}
+.quadro button:focus-visible{outline-color:#fff;outline-offset:-4px}.faixa:focus-visible{outline-color:#14263a;outline-offset:-4px}
+.lote{bottom:calc(74px + env(safe-area-inset-bottom,0px))}.tela-mapa:has(#mapa:not([hidden])) .painel-bus{border-radius:16px}
+@media(max-width:359px){.rota li{grid-template-columns:44px 58px minmax(0,1fr) auto;gap:0 8px}.rota time b{font-size:19px}.rota .sit b,.rota .sec{font-size:15px}.quadro .q-l{padding:0 4px;font-size:15px}.quadro span:not(.q-l){font-size:13px;padding-left:0;padding-right:0}.quadro button,.quadro .tot{font-size:25px}.pergunta h2{font-size:26px}.faixa u{font-size:15px}.chamada .ln{flex-wrap:wrap}}
+@media screen and (min-width:900px) and (min-height:480px){
+  .recados{grid-column:1/-1;padding:0}.lote{bottom:20px}
+  .tela-mapa:has(#mapa:not([hidden])) .mapa-caixa{inset:92px 0 0 236px}
+}
+@media print{body{font-size:14px}.quadro,.links,.chamada,.lista-cab,.abas,.topo-acs{display:none!important}.bx{border:0}#app:has(>nav)>header h1{font-size:20px}}/* Acertos depois de conferir tela por tela */
+.validade{border-left:6px solid var(--am)}.validade.venceu{border-left-color:var(--er)}
+.tela-mapa:has(#mapa:not([hidden])) #bus-info{border:0;border-radius:0}
+.rota li:not(:last-child):before{bottom:-1px}
+.barra.topo-dia{row-gap:10px}.links{flex-wrap:wrap;gap:0 20px}.links button{white-space:nowrap}
+@media(max-width:359px){
+  .quadro.com-total{grid-template-columns:auto repeat(3,minmax(0,1fr))}.quadro.com-total .tot,.quadro.com-total>span:nth-child(5){display:none}
+  .quadro span:not(.q-l),.quadro.com-total span:not(.q-l){font-size:12px}.barra.topo-dia>label,.barra.topo-dia .bot{flex:1 1 100%}.links{gap:0 14px}
+}
+@media(max-width:299px){
+  .quadro span:not(.q-l),.quadro.com-total span:not(.q-l){font-size:10px}.quadro .q-l{font-size:13px}.faixa{flex-wrap:wrap}.faixa span{flex:1 1 60%}
+  .rota li{grid-template-columns:44px 54px minmax(0,1fr)}.rota .sec{grid-column:3;justify-self:start;padding-top:0}.pergunta .acoes{flex-wrap:wrap}.pergunta .acoes button{flex:1 1 100%}
+}
+@media screen and (min-width:900px) and (min-height:480px){.barra.topo-dia>.abas{flex:1 1 300px}.barra.topo-dia>label{flex-basis:160px}.barra.topo-dia .abas button{padding:0 4px}}
+@media print{small{font-size:12px}.validade{border:0}}@font-face{font-family:Overpass;font-style:normal;font-weight:400 800;font-display:swap;ascent-override:98%;descent-override:28%;line-gap-override:0%;src:url(data:font/woff2;base64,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) format("woff2")}
+
+.certo{animation:certo-cresce .4s .1s cubic-bezier(.2,1.5,.4,1) both,certo-anel .7s .3s ease-out both}
+.certo svg *{stroke-dasharray:32;animation:certo-traco .35s .4s ease-out both}
+@keyframes certo-cresce{from{transform:scale(.3);opacity:0}}
+@keyframes certo-traco{from{stroke-dashoffset:32}to{stroke-dashoffset:0}}
+@keyframes certo-anel{0%{box-shadow:0 0 0 0 var(--ok-f)}60%{box-shadow:0 0 0 18px var(--ok-f)}100%{box-shadow:0 0 0 10px var(--ok-f)}}
+.validade{border:0;border-top:1px solid #ffffff38;margin-top:20px;padding-top:16px;display:flex;gap:12px;align-items:center}.validade svg{width:28px;height:28px;flex:none;margin-left:-3px;fill:none;stroke:var(--am);stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}.pergunta .validade p{margin:0;font-size:16px;line-height:1.4}.validade b{display:block;color:#fff;font-size:18px;font-weight:700}.av .q{border-radius:10px}
+.copia .certo,.copia .certo svg *{animation:none}
+@media(prefers-reduced-motion:reduce){.certo,.certo svg *{animation:none}}
+
+.prog fieldset{border:0;padding:0;margin:0 0 16px;min-width:0}.prog legend{font-size:18px;font-weight:700;padding:0;margin:0 0 8px}
+.esc{display:grid;grid-template-columns:repeat(var(--n,3),minmax(0,1fr));gap:8px}.esc.n2{--n:2}.esc.n4{--n:4}.esc:has([type=checkbox]){--n:5}
+.esc label{position:relative;display:grid;place-items:center;text-align:center;min-height:52px;margin:0;padding:6px 4px;border:1px solid var(--cp);border-radius:10px;background:var(--sf);color:var(--tx);font-size:17px;font-weight:600;line-height:1.15;cursor:pointer}
+.esc input{position:absolute;inset:0;width:100%;height:100%;min-height:0;margin:0;opacity:0;cursor:pointer}
+.esc small{display:block;font-size:14px;font-weight:400;color:inherit;margin:0}
+.esc label:has(:checked){background:var(--az);border-color:var(--az);color:#fff}.esc .vai:has(:checked){background:#1f7a4d;border-color:#1f7a4d}.esc .nao:has(:checked){background:#b3261e;border-color:#b3261e}
+.esc label:has(:focus-visible){outline:3px solid var(--am);outline-offset:2px}
+:root[data-tema=dark] .esc label:has(:checked):not(.vai,.nao){background:#1b5c94;border-color:#7cbcf0}
+.prog .fio{border-top:1px solid var(--ln);padding-top:16px}.prog .fio legend{float:left;width:100%}.prog .fio .esc{clear:both}
+.ate-linha{display:flex;justify-content:space-between;align-items:center;gap:12px;margin:-4px 0 0}.ate-linha[hidden]{display:none}.ate-linha button{min-height:48px;padding:0 4px;background:none;border:0;color:var(--azt);font-weight:700;text-decoration:underline;text-underline-offset:4px;width:auto;flex:none}
+@media(max-width:359px){.esc.n4{--n:2}.esc:has([type=checkbox]){--n:5}.esc label{font-size:16px}}
+@media(max-width:299px){.esc{--n:2}.esc:has([type=checkbox]){--n:3}}
+
+.faixa.via{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px;padding:14px 16px 12px;overflow:hidden}
+.via-t small{display:flex;flex-wrap:wrap;align-items:center;gap:0 8px}.faixa .sinal{display:inline-flex;align-items:center;gap:6px;flex:none;white-space:nowrap}
+.viva .sinal{font-weight:700}.viva .sinal::before{content:"";width:9px;height:9px;border-radius:50%;background:#1f7a4d;animation:sinal 1.6s ease-out infinite}
+.via-e{grid-column:1/-1;display:block}
+.pista{position:relative;display:flex;align-items:center;justify-content:space-between;height:52px;padding:0 12px;border-radius:26px;background:#072f55;overflow:hidden}
+.pista i{flex:none;width:28px;height:28px;border-radius:50%;z-index:1;display:grid;place-items:center}
+.pista .saiu{background:#1f7a4d;color:#fff}.pista .saiu svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
+.pista .chega{border:3px solid #fff;background:#072f55}
+.pista .riscos{position:absolute;left:-40px;right:-40px;top:50%;width:auto;height:4px;margin-top:-2px;border-radius:0;z-index:0;background:repeating-linear-gradient(90deg,#fff 0 18px,transparent 18px 40px)}
+.pista .onibus-marca{position:absolute;left:50%;top:50%;width:40px;height:44px;margin:-22px 0 0 -20px;color:#fff;z-index:1}
+.pista .onibus-marca path:nth-child(2){fill:#f0b41c}
+
+.viva .riscos{animation:pista 1.1s linear infinite}.viva .onibus-marca{animation:chega-bus .9s cubic-bezier(.2,.8,.2,1) both,balanco .55s .9s ease-in-out infinite alternate}
+.etapa{display:grid;grid-template-columns:1fr auto 1fr;margin-top:6px;font-size:14px;line-height:1.3}.faixa .etapa b{font-size:14px;font-weight:800}.etapa>:last-child{text-align:right}
+.via:active .pista{background:#0b477d}.via:hover u{text-decoration-thickness:3px}
+@keyframes pista{to{transform:translateX(-40px)}}
+@keyframes chega-bus{from{transform:translateX(-120px)}}
+@keyframes balanco{to{transform:translateY(-2px)}}
+@keyframes sinal{0%{box-shadow:0 0 0 0 #1f7a4d99}100%{box-shadow:0 0 0 9px #1f7a4d00}}
+@media(min-width:900px){.faixa.via{grid-template-columns:auto minmax(0,1fr) auto;gap:28px;align-items:center;padding:14px 20px}.via-t{grid-column:1}.via-e{grid-column:2;grid-row:1}.faixa.via u{grid-column:3}}
+@media(max-width:299px){.faixa.via{grid-template-columns:1fr}.etapa,.faixa .etapa b{font-size:12px}}
+@media(prefers-reduced-motion:reduce){.viva .riscos,.viva .onibus-marca,.viva .sinal::before{animation:none}}
+.pista .onibus-marca{width:24px;height:27px;margin:-13.5px 0 0 -12px}.pista .riscos{height:3px;margin-top:-1.5px}.faixa.via{gap:7px 12px;padding:9px 14px 10px;min-height:0}.pista{height:30px;padding:0 12px;border-radius:15px}
+.faixa .pt{flex:none;display:inline-flex;align-items:center;gap:5px;z-index:1;background:#072f55;color:#fff;font-size:13px;font-weight:700;line-height:1;padding:4px 6px}.via:active .pt{background:#0b477d}
+.pt svg{width:15px;height:15px;fill:none;stroke:#7fd6a6;stroke-width:3.4;stroke-linecap:round;stroke-linejoin:round}
+@media(min-width:900px){.faixa.via{padding:9px 20px;gap:28px}}@media(max-width:299px){.faixa .pt{font-size:11px;padding:4px 2px}.pista{padding:0 6px}}.faixa.via{display:block}.pista{height:42px;border-radius:21px;padding:0}.pista .onibus-marca{width:27.5px;height:30px;margin:-15px 0 0 -13.75px}
+.pista::before{content:"";position:absolute;left:50%;top:8px;bottom:8px;width:48px;margin-left:-24px;background:#072f55;z-index:1}.via:active .pista::before{background:#0b477d}
+.faixa .pt{font-size:15px;gap:8px;height:28px;padding:0 10px 0 18px}.faixa .pt.mapa{padding:0 18px 0 10px;color:#f0b41c;text-decoration:none}
+.faixa .sinal{width:10px;height:10px;border-radius:50%;border:2px solid #fff;box-sizing:border-box}.viva .sinal{border:0;background:#4fd08b;animation:sinal 1.6s ease-out infinite}.viva .sinal::before{content:none}
+@keyframes sinal{0%{box-shadow:0 0 0 0 #4fd08b99}100%{box-shadow:0 0 0 8px #4fd08b00}}
+@media(prefers-reduced-motion:reduce){.viva .sinal{animation:none}}@media(max-width:299px){.faixa .pt{font-size:13px;gap:5px;padding:0 4px 0 10px}.faixa .pt.mapa{padding:0 10px 0 4px}}.faixa.via{padding:0;min-height:0;background:#072f55;border:solid var(--am);border-width:3px 0}.faixa .pt{min-width:122px;padding-left:16px}.faixa .pt.mapa{padding-right:16px;justify-content:flex-end}.pista .riscos{background:linear-gradient(90deg,transparent 11px,#fff 11px 29px,transparent 29px) 50% 0/40px 100%}@keyframes balanco{from{transform:translateY(.8px)}to{transform:translateY(-.8px)}}.pista{height:47px;border-radius:0}@media(min-width:900px){.faixa.via{border-width:3px;border-radius:14px}.pista{border-radius:11px}}@media(max-width:299px){.faixa .pt{min-width:96px;padding-left:10px}.faixa .pt.mapa{padding-right:10px}}
+.faixa.via{border:0}@media(min-width:900px){.faixa.via{border:0;border-radius:14px}.pista{border-radius:14px}}
 </style>
 </head>
 <body>
@@ -384,7 +596,7 @@ dialog.copia{position:fixed;inset:0;z-index:7;pointer-events:none;overflow:hidde
 const DEMO = await (async () => {
 const R = (() => {
 // Regra única de programação. Todas as telas e contagens passam por resolver().
-const TURNOS = ["Matutino", "Vespertino", "Noturno"];
+const TURNOS = ["Manhã", "Tarde", "Noite"];
 const DIRECOES = ["ida", "volta"];
 const OPCOES = [
   { nome: "Ida e volta", ida: true, volta: true },
@@ -735,9 +947,9 @@ const Buffer = { from: v => caixa(v), concat: l => caixa(l.join("")) };
 const http = { createServer: atender => ({ atender }) }, readFileSync = () => "";
 const acordar = async () => {}, chaves = () => ({ publica: "" }), endpointValido = () => false;
 const PRAZOS = {
-  Matutino: { ida: { hora: "18:00", vespera: true }, volta: { hora: "18:00", vespera: true } },
-  Vespertino: { ida: { hora: "10:00", vespera: false }, volta: { hora: "10:00", vespera: false } },
-  Noturno: { ida: { hora: "14:00", vespera: false }, volta: { hora: "14:00", vespera: false } },
+  Manhã: { ida: { hora: "18:00", vespera: true }, volta: { hora: "18:00", vespera: true } },
+  Tarde: { ida: { hora: "10:00", vespera: false }, volta: { hora: "10:00", vespera: false } },
+  Noite: { ida: { hora: "14:00", vespera: false }, volta: { hora: "14:00", vespera: false } },
 };
 const CONFIG_PADRAO = {
   prazos: PRAZOS,
@@ -753,7 +965,7 @@ const MODELO_TERMO = `Ao usar o transporte escolar do município, declaro que:
 4. Vou chegar no horário, usar o cinto de segurança e seguir as orientações do motorista.
 5. Vou respeitar os colegas e o motorista e cuidar do ônibus.
 6. Sou responsável pelos meus objetos pessoais.
-7. Sei que o cadastro tem validade e que a renovação é feita presencialmente, na administração.`;
+7. Sei que o cadastro tem validade e que a renovação é feita presencialmente, na Sec. de Educação.`;
 
 
 const lerConfig = (db, chave) => {
@@ -855,6 +1067,18 @@ function criarApp({ db, copias = null, demo = false, relogio = Date.now, site = 
     const t = termo(), aceito = cadastros(u).filter(x => x.papel === "aluno" && x.termo_em).sort((a, b) => b.termo_versao - a.termo_versao)[0];
     return { versao: t.versao, texto: t.texto, pendente: u.papel === "aluno" && !!t.texto && aceito?.termo_versao !== t.versao, em: aceito?.termo_em || null };
   }
+  const escolhidas = ids => {
+    exigir(Array.isArray(ids) && ids.length && ids.length <= 500 && ids.every(Number.isInteger), "Escolha pelo menos uma pessoa.");
+    const s = new Set(ids);
+    return q("SELECT * FROM usuarios").filter(u => s.has(u.id));
+  };
+  const desativar = (autor, u) => {
+    run("UPDATE usuarios SET inativo_desde=? WHERE id=?", hoje(), u.id);
+    run("DELETE FROM sessoes WHERE usuario=?", u.id);
+    run("DELETE FROM inscricoes WHERE usuario=?", u.id);
+    encerrarFuturo(u.id, "");
+    registrar(autor, "Desativou o acesso", u.id);
+  };
   const umPorPessoa = l => [...new Map(l.map(u => [u.cpf, u.id])).values()];
   // Todos os alunos ativos, desde que o período tenha algum dia que teria ônibus (ctx sem o bloqueio em questão).
   const avisaveis = (de, ate, bloqueios) => {
@@ -1173,10 +1397,10 @@ function criarApp({ db, copias = null, demo = false, relogio = Date.now, site = 
       return R.diasDoMes(mesValido(c.url.searchParams.get("mes"))).map(d => diaDoAluno(c.eu, d, ctx, prazos));
     }],
     ["POST", "/api/programar", "aluno", c => {
-      const { op, repetir = "nao", ate } = c.b, o = Number.isInteger(op) && OPCOES[op], per = JSON.parse(c.eu.periodos);
+      const { op, repetir = "nao", ate } = c.b, o = Number.isInteger(op) && op !== R.A_CONFIRMAR && OPCOES[op], per = JSON.parse(c.eu.periodos);
       const dias = validarDias(c.b.dias, contexto().bloqueios);
       const fim = c.eu.valido_ate;
-      exigir(!vencidoEm(c.eu, dias.at(-1)), `Seu cadastro vale até ${fim && R.dataBR(fim)}. Para programar depois disso, renove pessoalmente na administração.`, 409);
+      exigir(!vencidoEm(c.eu, dias.at(-1)), `Seu cadastro vale até ${fim && R.dataBR(fim)}. Para programar depois disso, renove pessoalmente na Sec. de Educação.`, 409);
       exigir(o, "Escolha como vai usar o ônibus.");
       const ida = o.ida ? c.b.ida : null, volta = o.volta ? c.b.volta : null;
       exigir((!o.ida || per.includes(ida)) && (!o.volta || per.includes(volta)), "Escolha um turno do seu cadastro.");
@@ -1197,6 +1421,9 @@ function criarApp({ db, copias = null, demo = false, relogio = Date.now, site = 
           const s = repetir === "todos" ? -1 : R.diaSemana(d);
           if (semanas.has(s)) continue;
           semanas.add(s);
+          const mesma = s === -1 ? "" : "AND semana=?", qual = s === -1 ? [] : [s];
+          run(`DELETE FROM repeticoes WHERE usuario=? AND de>=? ${mesma}`, c.eu.id, d, ...qual);
+          run(`UPDATE repeticoes SET ate=? WHERE usuario=? AND ate>=? ${mesma}`, R.somaDias(d, -1), c.eu.id, d, ...qual);
           run("INSERT INTO repeticoes(usuario,semana,de,ate,op,ida,volta) VALUES(?,?,?,?,?,?,?)", c.eu.id, s, d, ate, op, ida, volta);
         }
       });
@@ -1254,7 +1481,7 @@ function criarApp({ db, copias = null, demo = false, relogio = Date.now, site = 
       const tempo = min === 60 ? "cerca de 1 hora" : min ? `cerca de ${min} minutos` : "";
       const ids = transacao(db, () => {
         registrar(c.eu.id, "Avisou atraso", null, `${dir}, ${turno}: ${tempo || "sem previsão"}`);
-        return notificar(lista.map(p => p.id), "Ônibus atrasado", `A ${dir} do turno ${turno} de hoje, ${R.dataBR(h).slice(0, 5)}, vai atrasar${tempo ? " " + tempo : ". Ainda não há previsão"}.${motivo ? ` Motivo: ${motivo.replace(/\.+$/, "")}.` : ""}`);
+        return notificar(lista.map(p => p.id), "Ônibus atrasado", `A ${dir} da ${turno.toLowerCase()} de hoje, ${R.dataBR(h).slice(0, 5)}, vai atrasar${tempo ? " " + tempo : ". Ainda não há previsão"}.${motivo ? ` Motivo: ${motivo.replace(/\.+$/, "")}.` : ""}`);
       });
       empurrar(ids);
       return { avisados: ids.length };
@@ -1385,18 +1612,19 @@ function criarApp({ db, copias = null, demo = false, relogio = Date.now, site = 
       registrar(c.eu.id, padrao ? "Voltou o PIN para o padrão" : "Gerou nova senha provisória", u.id);
       return { padrao, pin: padrao ? null : pin };
     }],
+    ["POST", "/api/admin/pessoas/desativar", "admin", c => {
+      const l = escolhidas(c.b.ids).filter(u => !u.inativo_desde);
+      exigir(!l.some(u => u.id === c.eu.id), "Você não pode desativar o próprio acesso.");
+      transacao(db, () => { for (const u of l) desativar(c.eu.id, u); });
+      return { desativados: l.length };
+    }],
     ["POST", "/api/admin/pessoas/:id/ativo", "admin", c => {
       const u = pessoa(c.id);
       exigir(u.id !== c.eu.id, "Você não pode desativar o próprio acesso.");
       transacao(db, () => {
-        if (c.b.ativo) run("UPDATE usuarios SET inativo_desde=NULL WHERE id=?", u.id);
-        else {
-          run("UPDATE usuarios SET inativo_desde=? WHERE id=?", hoje(), u.id);
-          run("DELETE FROM sessoes WHERE usuario=?", u.id);
-          run("DELETE FROM inscricoes WHERE usuario=?", u.id);
-          encerrarFuturo(u.id, "");
-        }
-        registrar(c.eu.id, c.b.ativo ? "Reativou o acesso" : "Desativou o acesso", u.id);
+        if (!c.b.ativo) return desativar(c.eu.id, u);
+        run("UPDATE usuarios SET inativo_desde=NULL WHERE id=?", u.id);
+        registrar(c.eu.id, "Reativou o acesso", u.id);
       });
       return {};
     }],
@@ -1508,10 +1736,12 @@ function criarApp({ db, copias = null, demo = false, relogio = Date.now, site = 
     }],
     ["GET", "/api/admin/comunicados", "admin", () => q("SELECT * FROM comunicados ORDER BY id DESC LIMIT 100")],
     ["POST", "/api/admin/comunicados", "admin", c => {
-      const titulo = texto(c.b.titulo, 100, "título"), corpo = texto(c.b.texto, 2000, "mensagem"), dest = c.b.dest;
-      exigir(["Todos", ...TURNOS, "Alunos", "Estagiários"].includes(dest), "Escolha os destinatários.");
+      const titulo = texto(c.b.titulo, 100, "título"), corpo = texto(c.b.texto, 2000, "mensagem");
+      const quem = c.b.ids ? new Set(escolhidas(c.b.ids).map(u => u.id)) : null, dest = quem ? "Pessoas escolhidas" : c.b.dest;
+      exigir(quem || ["Todos", ...TURNOS, "Alunos", "Estagiários"].includes(dest), "Escolha os destinatários.");
       const ids = transacao(db, () => {
-        const alvo = umPorPessoa(alunos().filter(u => !u.inativo_desde && (dest === "Todos" || dest === u.categoria + "s" || JSON.parse(u.periodos).includes(dest))));
+        const alvo = umPorPessoa(alunos().filter(u => !u.inativo_desde && (quem ? quem.has(u.id) : dest === "Todos" || dest === u.categoria + "s" || JSON.parse(u.periodos).includes(dest))));
+        exigir(!quem || alvo.length, "Nenhuma das pessoas escolhidas recebe avisos.");
         run("INSERT INTO comunicados(dest,titulo,texto,criado,enviados) VALUES(?,?,?,?,?)", dest, titulo, corpo, agora(), alvo.length);
         registrar(c.eu.id, "Publicou comunicado", null, dest);
         return notificar(alvo, titulo, corpo);
@@ -1557,7 +1787,7 @@ function criarApp({ db, copias = null, demo = false, relogio = Date.now, site = 
     for (const u of alunos()) {
       if (u.inativo_desde) continue;
       if (u.valido_ate) {
-        const fim = R.dataBR(u.valido_ate), como = "A renovação é presencial, na administração.";
+        const fim = R.dataBR(u.valido_ate), como = "A renovação é presencial, na Sec. de Educação.";
         const caso = vencidoEm(u, h) ? ["venceu", "Seu cadastro venceu", `O cadastro em ${u.instituicao} venceu em ${fim}. ${como} Até lá, não é possível programar viagens.`]
           : h >= R.somaDias(u.valido_ate, -7) ? ["7", "Seu cadastro está vencendo", `O cadastro em ${u.instituicao} vale até ${fim}. ${como}`]
           : h >= R.somaDias(u.valido_ate, -30) ? ["30", "Renove seu cadastro", `O cadastro em ${u.instituicao} vale até ${fim}. ${como}`] : null;
@@ -1572,7 +1802,7 @@ function criarApp({ db, copias = null, demo = false, relogio = Date.now, site = 
         if (t >= l || emTresHoras < l) continue;
         const ate = `até ${R.dataBR(l.slice(0, 10)).slice(0, 5)} às ${l.slice(11)}`, dia = R.dataBR(d).slice(0, 5);
         avisar.push(...(caso[0] === "ida"
-          ? notificar([u.id], "Programe seu transporte", `Você ainda não informou se vai de ônibus em ${dia}. Responda ${ate}.`, "lembrete-ida-" + d)
+          ? notificar([u.id], "Programe seu transporte", `Você ainda não informou se vai no ônibus em ${dia}. Responda ${ate}.`, "lembrete-ida-" + d)
           : notificar([u.id], "Confirme sua volta", `Sua volta de ${dia} está a confirmar. Responda ${ate}.`, "lembrete-volta-" + d)));
       }
     }
@@ -1660,10 +1890,10 @@ const add = (papel, nome, n, hash, inst, cat, per, desde = inicio) => Number(db.
   .run(papel, nome, cpf(n), "84900000000", inst || null, cat || null, JSON.stringify(per || []), per?.[0] || null, per?.at(-1) || null, hash, desde, desde).lastInsertRowid);
 add("admin", "Administração Demo", 100200300, hAdm);
 add("motorista", "Motorista Demo", 100200301, hPin);
-const anaIfrn = add("aluno", "Ana Exemplo", 100200310, hPin, "IFRN", "Aluno", ["Noturno"]);
+const anaIfrn = add("aluno", "Ana Exemplo", 100200310, hPin, "IFRN", "Aluno", ["Noite"]);
 const nomes = ["Ana Exemplo", "Bruno Exemplo", "Carla Exemplo", "Davi Exemplo", "Elisa Exemplo", "Fábio Exemplo", "Gabi Exemplo", "Hugo Exemplo",
   ..."Igor Joana Kleber Lara Mateus Nina Otávio Paula Rafael Sara Tales Úrsula Vitor Yara Alice Breno Cecília Diego Ester Felipe Glória Heitor Isis João Karina Luan Marina Nilo".split(" ").map(n => n + " Exemplo")];
-const P = [["Matutino", "Vespertino"], ["Matutino"], ["Vespertino"], ["Noturno"]];
+const P = [["Manhã", "Tarde"], ["Manhã"], ["Tarde"], ["Noite"]];
 // Sorteio sempre igual, para a demonstração não mudar de um dia para o outro sem motivo.
 let semente = 7;
 const sorte = () => (semente = semente * 16807 % 2147483647) / 2147483647;
@@ -1687,10 +1917,10 @@ nomes.forEach((n, i) => {
   if (i === 7) return;
   usar(id, per, desde, i === 4 ? somaDias(hoje, -3) : hoje, i === 5);
   db.prepare("INSERT INTO repeticoes(usuario,semana,de,ate,op,ida,volta) VALUES(?,-1,?,?,?,?,?)")
-    .run(id, desde, somaDias(hoje, 120), i === 5 ? 4 : 0, per[0], i === 5 ? null : per.at(-1));
+    .run(id, desde, somaDias(hoje, 120), i === 5 ? 1 : 0, per[0], i === 5 ? null : per.at(-1));
 });
 // A Ana já respondeu hoje: o cartão "Seu ônibus está a caminho" combina com a semana dela.
-if (!semTransporte(hoje, bloqueios)) exc.run(anaIfrn, hoje, 0, "Noturno", "Noturno");
+if (!semTransporte(hoje, bloqueios)) exc.run(anaIfrn, hoje, 0, "Noite", "Noite");
 gravarConfig(db, "geral", { ...CONFIG_PADRAO, responsavel: "Prefeitura (demonstração)", contato: "contato@exemplo.test" });
 // Termo aceito por todos, menos Bruno; o cadastro de Davi está vencendo e o de Elisa já venceu.
 db.prepare("INSERT INTO termos(texto,criado) VALUES(?,?)").run(MODELO_TERMO, inicio + "T08:00");
@@ -1703,7 +1933,7 @@ const app = criarApp({ db, demo: true, copias });
 app.rotina();
 const amanha = somaDias(hoje, 1), dm = amanha.slice(8) + "/" + amanha.slice(5, 7);
 db.prepare("INSERT OR IGNORE INTO notificacoes(usuario,titulo,corpo,criada,chave) VALUES(?,?,?,?,?)")
-  .run(anaIfrn, "Programe seu transporte", `Você ainda não informou se vai de ônibus em ${dm}. Responda até ${dm} às 14:00.`, hoje + "T08:00", "lembrete-ida-" + amanha);
+  .run(anaIfrn, "Programe seu transporte", `Você ainda não informou se vai no ônibus em ${dm}. Responda até ${dm} às 14:00.`, hoje + "T08:00", "lembrete-ida-" + amanha);
 
 copias.criar("diaria");
 let sessao = "";
@@ -1735,9 +1965,9 @@ const ONIBUS = (() => {
     clearWatch(n) { clearInterval(ligados.get(n)); ligados.delete(n); },
   };
 
-  const T = ["Matutino", "Vespertino", "Noturno"], D = ["ida", "volta"], PASSO = 10000;
-  // Três viagens já começam em andamento, feitas por outros motoristas de mentira.
-  const viagens = T.map((turno, i) => ({ id: crypto.randomUUID(), de: "outro", turno, dir: "ida", status: "ativa", inicio: Date.now() - 6e5, avanco: .12 + i * .3, motivo: null }));
+  const T = ["Manhã", "Tarde", "Noite"], D = ["volta"], PASSO = 10000;
+  // Duas voltas já começam em andamento, feitas por outros motoristas de mentira; a da manhã fica livre para o motorista testar.
+  const viagens = T.slice(1).map((turno, i) => ({ id: crypto.randomUUID(), de: "outro", turno, dir: "volta", status: "ativa", inicio: Date.now() - 6e5, avanco: .12 + i * .3, motivo: null }));
   const achar = (turno, dir) => viagens.findLast(v => v.turno === turno && v.dir === dir);
   const publica = v => {
     const vivo = v.status === "ativa", t = v.de === "outro" ? Math.floor(Date.now() / PASSO) * PASSO : v.em, p = v.de === "outro" ? em(t, v.avanco) : v.pos;
@@ -1756,6 +1986,7 @@ const ONIBUS = (() => {
         viagens: T.flatMap(turno => D.map(dir => ({ turno, dir, alunos: d.viagens?.[turno]?.[dir]?.length || 0, ocupada: achar(turno, dir)?.status === "ativa" }))) };
     }
     if (caminho === "/api/rastreio/iniciar") {
+      if (b.dir !== "volta") erro("O rastreamento funciona só nas voltas.", 400);
       if (achar(b.turno, b.dir)?.status === "ativa") erro("Outro motorista já está transmitindo esta viagem.", 409);
       const v = { id: crypto.randomUUID(), de: eu.id, turno: b.turno, dir: b.dir, status: "ativa", inicio: Date.now(), em: Date.now(), pos: b.pos, motivo: null };
       viagens.push(v);
@@ -1782,7 +2013,7 @@ const ONIBUS = (() => {
       const d = (await json("/api/inicio")).hoje;
       l = D.filter(x => d[x]).map(dir => ({ turno: d[dir], dir }));
       // Sem viagem marcada hoje (ou em dia sem transporte), a demonstração mostra uma mesmo assim. Quem avisou que não vai ou está vencido fica sem.
-      if (!l.length && d.op !== 3 && !(eu.valido_ate < hoje && eu.valido_ate)) l = [{ turno: eu.per_ida || eu.periodos?.[0] || T[0], dir: "ida" }];
+      if (!l.length && d.op !== 3 && !d.ida && !(eu.valido_ate < hoje && eu.valido_ate)) l = [{ turno: eu.per_volta || eu.periodos?.[0] || T[0], dir: "volta" }];
     }
     const pedida = new URL(url, "http://x").searchParams.get("viagem");
     const x = l.find(x => chave(x) === pedida) || l.find(x => achar(x.turno, x.dir)?.status === "ativa") || l.at(-1), v = x && achar(x.turno, x.dir);
@@ -1799,7 +2030,7 @@ async function pedirTudo(u, o = {}) {
       const b = o.body ? JSON.parse(o.body) : {}, r = await ONIBUS.atender(o.method || "GET", u, b, json);
       if (u === "/api/rastreio/iniciar") {
         const t = new Date().toLocaleString("sv-SE", { timeZone: "America/Fortaleza" }).slice(0, 16).replace(" ", "T"), h = t.slice(0, 10), d = await json("/api/embarque?dia=" + h);
-        for (const p of d.viagens?.[b.turno]?.[b.dir] || []) db.prepare("INSERT OR IGNORE INTO notificacoes(usuario,titulo,corpo,criada,chave) VALUES(?,?,?,?,?)").run(p.id, "Seu ônibus saiu", "A " + b.dir + " do turno " + b.turno + " começou às " + t.slice(11) + ". Acompanhe no mapa.", t, "saiu-" + h + "-" + b.turno + "-" + b.dir);
+        for (const p of d.viagens?.[b.turno]?.[b.dir] || []) db.prepare("INSERT OR IGNORE INTO notificacoes(usuario,titulo,corpo,criada,chave) VALUES(?,?,?,?,?)").run(p.id, "Seu ônibus saiu", "A volta da " + b.turno.toLowerCase() + " começou às " + t.slice(11) + ". Acompanhe no mapa.", t, "saiu-" + h + "-" + b.turno + "-" + b.dir);
       }
       return Response.json(r);
     }
@@ -2060,7 +2291,7 @@ return { tx, ligarTransmissor, iniciarRastreio, retomarRastreio, encerrarRastrei
 const $ = s => document.querySelector(s), app = $("#app"), folha = $("#folha");
 const S = ["domingo", "segunda", "terça", "quarta", "quinta", "sexta", "sábado"];
 const M = "janeiro fevereiro março abril maio junho julho agosto setembro outubro novembro dezembro".split(" ");
-const T = ["Matutino", "Vespertino", "Noturno"], OP = ["Ida e volta", "Só ida", "Só volta", "Não vou", "Vou na ida; confirmo a volta depois"];
+const T = ["Manhã", "Tarde", "Noite"], OP = ["Ida e volta", "Só ida", "Só volta", "Não vou", "Vou na ida; confirmo a volta depois"];
 const PAPEL = { aluno: "Aluno ou estagiário", motorista: "Motorista", admin: "Administração" };
 const esc = t => String(t ?? "").replace(/[&<>"']/g, c => "&#" + c.charCodeAt(0) + ";");
 const dt = d => new Date(d + "T12:00:00Z");
@@ -2085,7 +2316,7 @@ async function pedir(m, u, b) {
   return r;
 }
 let est = {}, tela = "", dados = {}, sel = new Set();
-const v = { dia: "", mes: "", aba: "dia", traj: "Todos", turno: "Todos", busca: "", fTurno: "Todos", fInst: "Todas", inativos: false, renovar: false, per: "6", rde: "", rate: "", nomes: false };
+const v = { dia: "", mes: "", aba: "dia", traj: "Todos", turno: "Todos", busca: "", fTurno: "Todos", fInst: "Todas", inativos: false, renovar: false, ord: "nome", desc: false, varios: false, per: "6", rde: "", rate: "", nomes: false };
 
 async function api(m, u, b) {
   let r;
@@ -2101,7 +2332,7 @@ function avisar(t) { const e = $("#msg"); e.textContent = t; e.hidden = false; c
 // Logomarca desenhada (arquivos originais em marca-trilhus). O texto usa a cor do lugar onde aparece.
 const MARCA_V = '<svg class="logo-v" role="img" aria-label="TRILHUS, Gestão e mobilidade escolar" viewBox="0 0 650 489.8"><g transform="translate(3 3)"><g transform="translate(195.3 0) scale(0.72) translate(-80 -66)"><path d="M148 366H178A22 22 0 0 1 200 388V416A22 22 0 0 1 178 438H148A22 22 0 0 1 126 416V388A22 22 0 0 1 148 366ZM334 366H364A22 22 0 0 1 386 388V416A22 22 0 0 1 364 438H334A22 22 0 0 1 312 416V388A22 22 0 0 1 334 366Z" fill="currentColor"/><path d="M166 66H346A86 86 0 0 1 432 152V316A86 86 0 0 1 346 402H166A86 86 0 0 1 80 316V152A86 86 0 0 1 166 66Z" fill="#f0b41c"/><path d="M158 130H354A28 28 0 0 1 382 158V206A28 28 0 0 1 354 234H290V330A22 22 0 0 1 268 352H244A22 22 0 0 1 222 330V234H158A28 28 0 0 1 130 206V158A28 28 0 0 1 158 130Z" fill="#0b477d"/><path d="M135 310A29 29 0 1 0 193 310A29 29 0 1 0 135 310ZM319 310A29 29 0 1 0 377 310A29 29 0 1 0 319 310Z" fill="#ffffff"/></g><g transform="translate(0 311.8)"><g fill="none" stroke="currentColor" stroke-width="18" stroke-linecap="round" stroke-linejoin="round"><path transform="translate(0 0)" d="M9 9H75M42 9V101"/><path transform="translate(108 0)" d="M9 101V9H42A27 27 0 0 1 42 63H9M44 63L72 101"/><path transform="translate(212 0)" d="M9 9V101"/><path transform="translate(254 0)" d="M9 9V101H60"/><path transform="translate(346 0)" d="M9 9V101M75 9V101M9 55H75"/><path transform="translate(454 0)" d="M9 9V67A33 34 0 0 0 75 67V9"/><path transform="translate(562 0)" d="M70 27C65 14 53 9 41 9C24 9 12 18 12 32C12 64 73 45 73 77C73 92 59 101 42 101C26 101 14 94 9 81"/></g><g transform="translate(3 135.3) scale(0.4370)"><g fill="none" stroke="currentColor" stroke-width="8.5" stroke-linecap="round" stroke-linejoin="round"><path transform="translate(0 0)" d="M66 15.300A38 38 0 1 0 76 43H46"/><path transform="translate(93 0)" d="M0 55H50A25 25 0 1 0 43 72.300"/><path transform="translate(160 0)" d="M34 38C31 32 25 30 18.500 30C9 30 3 35 3 42C3 57 37 50 37 66C37 75 29 80 19 80C10 80 3 76 1 69"/><path transform="translate(215 0)" d="M12 10V66A14 14 0 0 0 26 80H31M0 30H29"/><path transform="translate(263 0)" d="M0 55A25 25 0 1 0 50 55A25 25 0 1 0 0 55ZM50 30V80M10 13C18 3 31 21 40 11"/><path transform="translate(330 0)" d="M0 55A25 25 0 1 0 50 55A25 25 0 1 0 0 55Z"/><path transform="translate(421 0)" d="M0 55H50A25 25 0 1 0 43 72.300"/><path transform="translate(512 0)" d="M0 30V80M0 52A18 22 0 0 1 36 52V80M36 52A18 22 0 0 1 72 52V80"/><path transform="translate(601 0)" d="M0 55A25 25 0 1 0 50 55A25 25 0 1 0 0 55Z"/><path transform="translate(668 0)" d="M0 55A25 25 0 1 0 50 55A25 25 0 1 0 0 55ZM0 2V80"/><path transform="translate(735 0)" d="M3 30V80M3 9V9.200"/><path transform="translate(758 0)" d="M3 2V80"/><path transform="translate(781 0)" d="M3 30V80M3 9V9.200"/><path transform="translate(804 0)" d="M0 55A25 25 0 1 0 50 55A25 25 0 1 0 0 55ZM50 2V80"/><path transform="translate(871 0)" d="M0 55A25 25 0 1 0 50 55A25 25 0 1 0 0 55ZM50 30V80"/><path transform="translate(938 0)" d="M0 55A25 25 0 1 0 50 55A25 25 0 1 0 0 55ZM50 2V80"/><path transform="translate(1005 0)" d="M0 55H50A25 25 0 1 0 43 72.300"/><path transform="translate(1096 0)" d="M0 55H50A25 25 0 1 0 43 72.300"/><path transform="translate(1163 0)" d="M34 38C31 32 25 30 18.500 30C9 30 3 35 3 42C3 57 37 50 37 66C37 75 29 80 19 80C10 80 3 76 1 69"/><path transform="translate(1218 0)" d="M43 37.700A25 25 0 1 0 43 72.300"/><path transform="translate(1278 0)" d="M0 55A25 25 0 1 0 50 55A25 25 0 1 0 0 55Z"/><path transform="translate(1345 0)" d="M3 2V80"/><path transform="translate(1368 0)" d="M0 55A25 25 0 1 0 50 55A25 25 0 1 0 0 55ZM50 30V80"/><path transform="translate(1435 0)" d="M0 30V80M0 53C1 38 11 30 25 31"/></g></g></g></g></svg>';
 const MARCA_H = '<svg class="logo-h" role="img" aria-label="TRILHUS, Gestão e mobilidade escolar" viewBox="0 0 846.8 178"><g transform="translate(3 3)"><g transform="scale(0.4624) translate(-80 -66)"><path d="M148 366H178A22 22 0 0 1 200 388V416A22 22 0 0 1 178 438H148A22 22 0 0 1 126 416V388A22 22 0 0 1 148 366ZM334 366H364A22 22 0 0 1 386 388V416A22 22 0 0 1 364 438H334A22 22 0 0 1 312 416V388A22 22 0 0 1 334 366Z" fill="currentColor"/><path d="M166 66H346A86 86 0 0 1 432 152V316A86 86 0 0 1 346 402H166A86 86 0 0 1 80 316V152A86 86 0 0 1 166 66Z" fill="#f0b41c"/><path d="M158 130H354A28 28 0 0 1 382 158V206A28 28 0 0 1 354 234H290V330A22 22 0 0 1 268 352H244A22 22 0 0 1 222 330V234H158A28 28 0 0 1 130 206V158A28 28 0 0 1 158 130Z" fill="#0b477d"/><path d="M135 310A29 29 0 1 0 193 310A29 29 0 1 0 135 310ZM319 310A29 29 0 1 0 377 310A29 29 0 1 0 319 310Z" fill="#ffffff"/></g><g transform="translate(196.8 0)"><g fill="none" stroke="currentColor" stroke-width="18" stroke-linecap="round" stroke-linejoin="round"><path transform="translate(0 0)" d="M9 9H75M42 9V101"/><path transform="translate(108 0)" d="M9 101V9H42A27 27 0 0 1 42 63H9M44 63L72 101"/><path transform="translate(212 0)" d="M9 9V101"/><path transform="translate(254 0)" d="M9 9V101H60"/><path transform="translate(346 0)" d="M9 9V101M75 9V101M9 55H75"/><path transform="translate(454 0)" d="M9 9V67A33 34 0 0 0 75 67V9"/><path transform="translate(562 0)" d="M70 27C65 14 53 9 41 9C24 9 12 18 12 32C12 64 73 45 73 77C73 92 59 101 42 101C26 101 14 94 9 81"/></g><g transform="translate(3 135.3) scale(0.4370)"><g fill="none" stroke="currentColor" stroke-width="8.5" stroke-linecap="round" stroke-linejoin="round"><path transform="translate(0 0)" d="M66 15.300A38 38 0 1 0 76 43H46"/><path transform="translate(93 0)" d="M0 55H50A25 25 0 1 0 43 72.300"/><path transform="translate(160 0)" d="M34 38C31 32 25 30 18.500 30C9 30 3 35 3 42C3 57 37 50 37 66C37 75 29 80 19 80C10 80 3 76 1 69"/><path transform="translate(215 0)" d="M12 10V66A14 14 0 0 0 26 80H31M0 30H29"/><path transform="translate(263 0)" d="M0 55A25 25 0 1 0 50 55A25 25 0 1 0 0 55ZM50 30V80M10 13C18 3 31 21 40 11"/><path transform="translate(330 0)" d="M0 55A25 25 0 1 0 50 55A25 25 0 1 0 0 55Z"/><path transform="translate(421 0)" d="M0 55H50A25 25 0 1 0 43 72.300"/><path transform="translate(512 0)" d="M0 30V80M0 52A18 22 0 0 1 36 52V80M36 52A18 22 0 0 1 72 52V80"/><path transform="translate(601 0)" d="M0 55A25 25 0 1 0 50 55A25 25 0 1 0 0 55Z"/><path transform="translate(668 0)" d="M0 55A25 25 0 1 0 50 55A25 25 0 1 0 0 55ZM0 2V80"/><path transform="translate(735 0)" d="M3 30V80M3 9V9.200"/><path transform="translate(758 0)" d="M3 2V80"/><path transform="translate(781 0)" d="M3 30V80M3 9V9.200"/><path transform="translate(804 0)" d="M0 55A25 25 0 1 0 50 55A25 25 0 1 0 0 55ZM50 2V80"/><path transform="translate(871 0)" d="M0 55A25 25 0 1 0 50 55A25 25 0 1 0 0 55ZM50 30V80"/><path transform="translate(938 0)" d="M0 55A25 25 0 1 0 50 55A25 25 0 1 0 0 55ZM50 2V80"/><path transform="translate(1005 0)" d="M0 55H50A25 25 0 1 0 43 72.300"/><path transform="translate(1096 0)" d="M0 55H50A25 25 0 1 0 43 72.300"/><path transform="translate(1163 0)" d="M34 38C31 32 25 30 18.500 30C9 30 3 35 3 42C3 57 37 50 37 66C37 75 29 80 19 80C10 80 3 76 1 69"/><path transform="translate(1218 0)" d="M43 37.700A25 25 0 1 0 43 72.300"/><path transform="translate(1278 0)" d="M0 55A25 25 0 1 0 50 55A25 25 0 1 0 0 55Z"/><path transform="translate(1345 0)" d="M3 2V80"/><path transform="translate(1368 0)" d="M0 55A25 25 0 1 0 50 55A25 25 0 1 0 0 55ZM50 30V80"/><path transform="translate(1435 0)" d="M0 30V80M0 53C1 38 11 30 25 31"/></g></g></g></g></svg>';
-const topo = (t, s) => `<header><img src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA1MTIgNTEyIj48cmVjdCB3aWR0aD0iNTEyIiBoZWlnaHQ9IjUxMiIgcng9IjExNiIgZmlsbD0iI2YwYjQxYyIvPjxnIHRyYW5zZm9ybT0idHJhbnNsYXRlKDI1NiAyNjIpIHNjYWxlKDEuMzYpIHRyYW5zbGF0ZSgtMjU2IC0yNDMpIj48cGF0aCBkPSJNMTU4IDEzMEgzNTRBMjggMjggMCAwIDEgMzgyIDE1OFYyMDZBMjggMjggMCAwIDEgMzU0IDIzNEgyOTBWMzMwQTIyIDIyIDAgMCAxIDI2OCAzNTJIMjQ0QTIyIDIyIDAgMCAxIDIyMiAzMzBWMjM0SDE1OEEyOCAyOCAwIDAgMSAxMzAgMjA2VjE1OEEyOCAyOCAwIDAgMSAxNTggMTMwWiIgZmlsbD0iIzBiNDc3ZCIvPjxwYXRoIGQ9Ik0xMzUgMzEwQTI5IDI5IDAgMSAwIDE5MyAzMTBBMjkgMjkgMCAxIDAgMTM1IDMxMFpNMzE5IDMxMEEyOSAyOSAwIDEgMCAzNzcgMzEwQTI5IDI5IDAgMSAwIDMxOSAzMTBaIiBmaWxsPSIjZmZmZmZmIi8+PC9nPjwvc3ZnPg==" alt="" width="38" height="38"><div><h1>${esc(t)}</h1><p>${esc(s)}</p></div></header>`;
+const topo = (t, s) => `<header><img src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjgwIDYwIDM4NCAzODQiPjxwYXRoIGZpbGw9IiNmZmYiIGQ9Ik0xNDggMzY2SDE3OEEyMiAyMiAwIDAgMSAyMDAgMzg4VjQxNkEyMiAyMiAwIDAgMSAxNzggNDM4SDE0OEEyMiAyMiAwIDAgMSAxMjYgNDE2VjM4OEEyMiAyMiAwIDAgMSAxNDggMzY2Wk0zMzQgMzY2SDM2NEEyMiAyMiAwIDAgMSAzODYgMzg4VjQxNkEyMiAyMiAwIDAgMSAzNjQgNDM4SDMzNEEyMiAyMiAwIDAgMSAzMTIgNDE2VjM4OEEyMiAyMiAwIDAgMSAzMzQgMzY2WiIvPjxwYXRoIGZpbGw9IiNmZmYiIGZpbGwtcnVsZT0iZXZlbm9kZCIgZD0iTTE2NiA2NkgzNDZBODYgODYgMCAwIDEgNDMyIDE1MlYzMTZBODYgODYgMCAwIDEgMzQ2IDQwMkgxNjZBODYgODYgMCAwIDEgODAgMzE2VjE1MkE4NiA4NiAwIDAgMSAxNjYgNjZaTTE1OCAxMzBIMzU0QTI4IDI4IDAgMCAxIDM4MiAxNThWMjA2QTI4IDI4IDAgMCAxIDM1NCAyMzRIMjkwVjMzMEEyMiAyMiAwIDAgMSAyNjggMzUySDI0NEEyMiAyMiAwIDAgMSAyMjIgMzMwVjIzNEgxNThBMjggMjggMCAwIDEgMTMwIDIwNlYxNThBMjggMjggMCAwIDEgMTU4IDEzMFpNMTM1IDMxMEEyOSAyOSAwIDEgMCAxOTMgMzEwQTI5IDI5IDAgMSAwIDEzNSAzMTBaTTMxOSAzMTBBMjkgMjkgMCAxIDAgMzc3IDMxMEEyOSAyOSAwIDEgMCAzMTkgMzEwWiIvPjwvc3ZnPg==" alt="" width="38" height="38"><div><h1>${esc(t)}</h1><p>${esc(s)}</p></div></header>`;
 const URL_LOGO = "https://site.bomjesus.rn.gov.br/img/logo-rodape.png", LOGO = '<footer class="pref"><img src="' + URL_LOGO + '" alt="Prefeitura de Bom Jesus" width="60" height="64"></footer>';
 // Sem internet ou com o site da prefeitura fora do ar, o rodapé some em vez de mostrar imagem quebrada.
 addEventListener("error", e => { const x = e.target.closest?.(".pref,.brasao"); if (x) x.hidden = true; }, true);
@@ -2129,20 +2360,36 @@ const err = '<p class="erro" role="alert"></p>';
 // Movimentos curtos, só quando o aparelho permite animações.
 const calmo = () => matchMedia("(prefers-reduced-motion:reduce)").matches;
 let origem = null, partida = null, despedida = false; // origem: botão tocado por último, de onde a folha nasce; partida: para onde ela volta ao fechar
-const abrir = h => { const nova = !folha.open; folha.innerHTML = h; if (nova) folha.showModal(); folha.scrollTop = 0; if (nova) nascer(); };
+// No computador, o cadastro abre ao lado da lista, que continua em uso. O resto abre no meio da tela.
+const telaLarga = matchMedia("(min-width:1180px) and (min-height:480px)");
+const aoLado = () => folha.open && folha.classList.contains("lateral");
+const retrato = () => { const f = folha.querySelector("form"); return f ? new URLSearchParams(new FormData(f)).toString() : ""; };
+let retratoInicial = "";
+const mexido = () => aoLado() && retrato() !== retratoInicial; // há algo digitado e não salvo ao lado
+const abrir = (h, lado = false) => {
+  lado = lado && telaLarga.matches;
+  if (folha.open && lado !== folha.classList.contains("lateral")) { despedida = true; folha.close(); }
+  const nova = !folha.open;
+  folha.innerHTML = h; folha.classList.toggle("lateral", lado);
+  if (nova) lado ? folha.show() : folha.showModal();
+  folha.scrollTop = 0; retratoInicial = retrato();
+  if (nova) nascer();
+};
 const ate = (e, o) => { const p = e.getBoundingClientRect(); return `translate(${(o.left + o.width / 2 - p.left - p.width / 2) * .06}px,${(o.top + o.height / 2 - p.top - p.height / 2) * .06}px) scale(.95)`; };
 // A folha fecha na hora; quem encolhe de volta para o botão é uma cópia sem função, que some em seguida.
 function despedir(rolagem) {
+  const lado = folha.classList.contains("lateral");
   if (calmo()) return;
   const f = folha.cloneNode(true), fundo = document.createElement("div"), t = { duration: 120, easing: "ease-out", fill: "forwards" };
   for (const x of [f, ...f.querySelectorAll("[id]")]) x.removeAttribute("id");
-  f.className = "copia"; f.inert = true; f.setAttribute("aria-hidden", "true"); f.setAttribute("open", ""); fundo.className = "copia-fundo";
-  document.body.append(fundo, f); f.scrollTop = rolagem;
+  f.className = lado ? "copia lateral" : "copia"; f.inert = true; f.setAttribute("aria-hidden", "true"); f.setAttribute("open", ""); fundo.className = "copia-fundo";
+  document.body.append(...lado ? [] : [fundo], f); f.scrollTop = rolagem;
   fundo.animate([{ opacity: 1 }, { opacity: 0 }], t);
-  f.animate([{ transform: "none", filter: "blur(0)", opacity: 1 }, { filter: "blur(5px)", transform: partida ? ate(f, partida) : "translateY(16px)", opacity: 0 }], t).finished.catch(() => {}).then(() => { f.remove(); fundo.remove(); });
+  f.animate([{ transform: "none", filter: "blur(0)", opacity: 1 }, { filter: "blur(5px)", transform: lado ? "translateX(28px)" : partida ? ate(f, partida) : "translateY(16px)", opacity: 0 }], t).finished.catch(() => {}).then(() => { f.remove(); fundo.remove(); });
 }
 function nascer() {
   const o = origem; origem = partida = null;
+  if (aoLado()) { if (!calmo()) folha.animate([{ transform: "translateX(28px)", filter: "blur(5px)", opacity: 0 }, { transform: "none", filter: "blur(0)", opacity: 1 }], { duration: 170, easing: "cubic-bezier(.2,.8,.2,1)" }); return; }
   if (!o?.width || performance.now() - o.em > 1500) return;
   partida = o;
   if (calmo()) return;
@@ -2198,9 +2445,9 @@ folha.addEventListener("click", e => { if (comecouFora && fora(e) && !folha.quer
 const semViagem = d => ["sem-transporte", "vencido"].includes(d.estado);
 // Validade do cadastro: "" sem data próxima, "vence" nos últimos 30 dias, "venceu" depois dela.
 const prazoCadastro = ate => !ate ? "" : est.hoje > ate ? "venceu" : soma(est.hoje, 30) >= ate ? "vence" : "";
-const cartaoValidade = ate => { const s = prazoCadastro(ate); return s ? `<section class="bx validade ${s}"><b>${s === "venceu" ? "Seu cadastro venceu em" : "Seu cadastro vence em"} ${br(ate)}</b><small>${s === "venceu" ? "Você não pode programar viagens até renovar. " : ""}A renovação é presencial: procure a administração.</small></section>` : ""; };
+const linhaValidade = ate => { const s = prazoCadastro(ate); return s ? `<div class="validade">${svg(ICO.agenda)}<p><b>${s === "venceu" ? "Seu cadastro venceu em" : "Seu cadastro vence em"} ${br(ate)}</b>Renove pessoalmente na Sec. de Educação.</p></div>` : ""; };
 const situacao = d => d.estado === "vencido" ? "Cadastro vencido" : d.estado === "sem-transporte" ? "Sem transporte: " + d.motivo : d.estado === "nao-informado" ? "Não informado" : OP[d.op];
-const turnos = d => [d.ida && "Ida: " + d.ida, d.volta && "Volta: " + d.volta].filter(Boolean).join(" · ");
+const turnos = d => [d.ida && "Ida: " + d.ida, d.volta && "Volta: " + d.volta].filter(Boolean).join(", ");
 // Classe visual da situação: ok, par (só um trajeto), pend (falta responder), nao, sem (sem transporte).
 const classe = d => semViagem(d) ? "sem" : d.estado === "nao-informado" ? "pend" : ["ok", "par", "par", "nao", "pend"][d.op];
 const rotulo = d => d.estado === "vencido" ? "Cadastro vencido" : d.estado === "sem-transporte" ? "Sem transporte" : d.estado === "nao-informado" ? "Não informado" : ["Ida e volta", "Só ida", "Só volta", "Não vou", "Volta a confirmar"][d.op];
@@ -2209,7 +2456,7 @@ const quando = l => { const d = l.slice(0, 10); return `${d === est.hoje ? "hoje
 function prazo(d) {
   const t = l => l > est.agora ? quando(l) : "encerrada";
   if (d.prazoIda === d.prazoVolta) return d.prazoIda > est.agora ? "Altere até " + t(d.prazoIda) : "Prazo para alterar encerrado";
-  return `Prazo: ida ${t(d.prazoIda)} · volta ${t(d.prazoVolta)}`;
+  return `Prazo: ida ${t(d.prazoIda)}; volta ${t(d.prazoVolta)}`;
 }
 const nomePerfil = p => p.papel === "aluno" ? `${p.categoria}, ${p.instituicao}` : PAPEL[p.papel];
 const perfis = uso => (est.perfis || []).map(p => `<button type="button" class="op" data-a="perfil" data-id="${p.id}" ${p.id === est.eu.id ? 'aria-current="true"' : ""}>${esc(nomePerfil(p))}${uso && p.id === est.eu.id ? " (em uso)" : ""}</button>`).join("");
@@ -2218,7 +2465,7 @@ const privacidade = () => {
   return `<div class="nota"><p>Usamos nome, CPF, telefone, instituição, turnos, presença, validade do cadastro e aceite do termo apenas para organizar o transporte escolar: identificar você, contar os passageiros e avisar sobre mudanças.</p>
   <p>A administração vê seu cadastro e sua programação. O motorista vê somente nome, instituição e categoria de quem vai viajar.</p>
   <p>Os registros são apagados após ${p.retencaoMeses} meses. Você pode baixar seus dados na tela Conta e pedir correção ou exclusão.</p>
-  <p>Enquanto o motorista transmite a viagem, a localização do ônibus aparece só para quem está na lista dela e para a administração. Guardamos apenas a última posição, apagada quando a viagem é encerrada.</p>
+  <p>Enquanto o motorista transmite a volta, a localização do ônibus aparece só para quem está na lista dela e para a administração. Guardamos apenas a última posição, apagada quando a viagem é encerrada.</p>
   <p>Responsável pelos dados: ${esc(p.responsavel || "ainda não informado pela administração")}. Contato: ${esc(p.contato || "procure a administração")}.</p></div>`;
 };
 const campoPin = (id, r, ac, at) => `<label for="${id}">${r}</label><div class="olho"><input id="${id}" name="${id}" type="password" autocomplete="${ac}" required ${at}><button type="button" data-a="ver" aria-pressed="false" aria-label="Mostrar o que foi digitado" title="Mostrar">${svg(OLHO)}</button></div>`;
@@ -2231,7 +2478,7 @@ const formPin = primeiro => { const adm = est.eu.papel === "admin", at = adm ? '
   ${err}<button class="pri">Salvar</button></form>`; };
 
 function listaEmbarque(l, pres) {
-  return l.map((p, i) => `<div class="ln"><span>${i + 1}. ${esc(p.nome)}<small>${esc(p.instituicao)} · ${esc(p.categoria)}${p.embarcou === null ? "" : `<b class="so-papel">${p.embarcou ? "Embarcou" : "Faltou"}</b>`}</small></span>
+  return l.map((p, i) => `<div class="ln"><span>${i + 1}. ${esc(p.nome)}<small>${esc(p.instituicao)}, ${esc(p.categoria)}${p.embarcou === null ? "" : `<b class="so-papel">${p.embarcou ? "Embarcou" : "Faltou"}</b>`}</small></span>
   ${pres ? `<div class="pres" role="group" aria-label="Presença de ${esc(p.nome)}"><button data-a="pres" data-id="${p.id}" data-dir="${pres}" data-v="1" aria-pressed="${p.embarcou === true}">Embarcou</button><button class="f" data-a="pres" data-id="${p.id}" data-dir="${pres}" data-v="0" aria-pressed="${p.embarcou === false}">Faltou</button></div>`
     : p.embarcou === null ? "" : `<small class="nao-papel">${p.embarcou ? "Embarcou" : "Faltou"}</small>`}</div>`).join("") || "<small>Nenhum passageiro.</small>";
 }
@@ -2247,7 +2494,7 @@ const tipoAviso = n => n.dia ? ["par", ICO.avisos] : n.titulo === "Ônibus atras
   : n.titulo === "Seu ônibus saiu" ? ["ok", ICO.embarque] : ["Transporte liberado", "Viagem incluída pela administração"].includes(n.titulo) ? ["ok", ICO.embarque] : /^(Seu c|C)adastro /.test(n.titulo) ? ["par", ICO.conta] : ["", ICO.comunicar];
 function cartaoAviso(n) {
   const mapa = n.titulo === "Seu ônibus saiu" && n.criada.slice(0, 10) === est.hoje, abre = mapa || n.dia >= est.hoje, t = abre ? "button" : "div", [cor, desenho] = tipoAviso(n), quando = n.criada.slice(0, 10) === est.hoje ? n.criada.slice(11, 16) : br(n.criada);
-  return `<${t} class="bx av ${abre ? "abre" : ""}" ${abre ? `type="button" data-a="${mapa ? "verbus" : "responder"}" data-dia="${n.dia || ""}" data-id="${n.usuario}"` : ""}><span class="q ${cor}">${svg(desenho)}</span><span class="t"><span class="l"><b>${esc(n.titulo)}</b>${n.lida ? "" : '<i class="n" role="img" aria-label="Novo"></i>'}</span><span class="pre">${esc(n.corpo)}</span><small>${quando}${est.perfis?.length > 1 && n.instituicao ? " · " + esc(n.instituicao) : ""}</small>${abre ? `<span class="ir">${mapa ? "Ver no mapa" : "Informar agora"}</span>` : ""}</span></${t}>`;
+  return `<${t} class="bx av ${abre ? "abre" : ""}" ${abre ? `type="button" data-a="${mapa ? "verbus" : "responder"}" data-dia="${n.dia || ""}" data-id="${n.usuario}"` : ""}><span class="q ${cor}">${svg(desenho)}</span><span class="t"><span class="l"><b>${esc(n.titulo)}</b>${n.lida ? "" : '<i class="n" role="img" aria-label="Novo"></i>'}</span><span class="pre">${esc(n.corpo)}</span><small>${quando}${est.perfis?.length > 1 && n.instituicao ? ", " + esc(n.instituicao) : ""}</small>${abre ? `<span class="ir">${mapa ? "Ver no mapa" : "Informar agora"}</span>` : ""}</span></${t}>`;
 }
 // Sete dias a partir de hoje, com a situação de cada um. Tocar em um dia abre a programação dele.
 function semana(d) {
@@ -2265,7 +2512,7 @@ function confirmado(dias, op, ida, volta, ate) {
   if (d && d.prazoIda === d.prazoVolta) { if (aberto(d.prazoIda)) l.push(["Pode alterar até", quando(d.prazoIda)]); }
   else if (d) { if (aberto(d.prazoIda)) l.push(["Alterar a ida até", quando(d.prazoIda)]); if (aberto(d.prazoVolta)) l.push(["Alterar a volta até", quando(d.prazoVolta)]); }
   const texto = dias.length === 1 ? longa(dias[0]) : `${dias.length} dias: ${dias.map(curta).join(", ")}`;
-  abrir(`<div class="feito"><span class="certo">${svg(CERTO)}</span><h2 id="folha-titulo">${op === 3 ? "Você não vai de ônibus" : dias.length > 1 ? "Viagens programadas" : "Viagem programada"}</h2><p>${texto[0].toUpperCase() + texto.slice(1)}</p></div>
+  abrir(`<div class="feito"><span class="certo">${svg(CERTO)}</span><h2 id="folha-titulo">${op === 3 ? "Você não vai no ônibus" : dias.length > 1 ? "Viagens programadas" : "Viagem programada"}</h2><p>${texto[0].toUpperCase() + texto.slice(1)}</p></div>
   ${l.length ? `<dl class="resumo">${l.map(x => `<div><dt>${x[0]}</dt><dd>${esc(x[1])}</dd></div>`).join("")}</dl>` : ""}${btn("fechar", "Entendi", "", "pri")}${btn("outrodia", "Programar outro dia", "", "sec cheio")}`);
 }
 const salvo = async (...x) => { fechar(); sel.clear(); await desenhar(); confirmado(...x); };
@@ -2358,17 +2605,17 @@ const VIAGENS = {
     const e = r.pessoas.reduce((s, p) => s + p.embarques, 0), f = r.pessoas.reduce((s, p) => s + p.faltas, 0), media = l => l.length ? l.reduce((s, d) => s + d.alunos, 0) / l.length : 0;
     const maiores = uteis.filter(d => d.alunos).sort((a, b) => b.alunos - a.alunos || (a.dia < b.dia ? 1 : -1)).slice(0, 5), sem = [1, 2, 3, 4, 5].map(n => [S[n], media(uteis.filter(d => dt(d.dia).getUTCDay() === n))]);
     const mt = Math.max(...T.map(t => r.porTurno[t].ida + r.porTurno[t].volta)), mi = Math.max(0, ...r.instituicoes.map(i => i.ida + i.volta)), ms = Math.max(...sem.map(s => s[1])), pv = r.porViagem.filter(o => o.dias), mv = Math.max(...pv.map(o => o.media));
-    const det = i => `ida ${num(i.ida)} · volta ${num(i.volta)}`;
+    const det = i => `ida ${num(i.ida)}, volta ${num(i.volta)}`;
     return topo("Viagens", "Uso do transporte") + `<main><div class="barra">${abas()}${campoSel("per", "Período", [["1", "Este mês"], ["3", "Últimos 3 meses"], ["6", "Últimos 6 meses"], ["12", "Últimos 12 meses"]], v.per, 'data-v="per"')}</div>
     <p class="nota">${est.demo ? "<b>Demonstração com dados fictícios.</b> " : ""}De ${periodo(r)}. São as viagens programadas; o comparecimento vem do que o motorista marcou.</p>
-    ${ida + volta ? `<div class="num quadros"><div class="bx"><small>Viagens programadas</small><b>${num(ida + volta)}</b><small>ida ${num(ida)} · volta ${num(volta)}</small></div><div class="bx"><small>Alunos por dia</small><b>${num(media(uteis), 1)}</b><small>média de ${pl(uteis.length, "dia", "dias")} com transporte</small></div>
+    ${ida + volta ? `<div class="num quadros"><div class="bx"><small>Viagens programadas</small><b>${num(ida + volta)}</b><small>ida ${num(ida)}, volta ${num(volta)}</small></div><div class="bx"><small>Alunos por dia</small><b>${num(media(uteis), 1)}</b><small>média de ${pl(uteis.length, "dia", "dias")} com transporte</small></div>
     <div class="bx"><small>Comparecimento</small><b>${pct(e, e + f)}</b><small>${e + f ? `${num(e)} embarques e ${pl(f, "falta", "faltas")}` : "nenhuma presença marcada"}</small></div><div class="bx"><small>Dia com mais alunos</small><b>${pl(maiores[0].alunos, "aluno", "alunos")}</b><small>${longa(maiores[0].dia)}</small></div></div>
     <h2>Viagens por mês</h2><div class="bx">${legenda}<div id="g-meses" class="graf"></div><details><summary>Ver em tabela</summary><div class="tabela"><table><tr><th>Mês<th class="n">Idas<th class="n">Voltas<th class="n">Total</tr>${r.meses.map(m => `<tr><td>${M[m.mes.slice(5) - 1]} de ${m.mes.slice(0, 4)}<td class="n">${num(m.ida)}<td class="n">${num(m.volta)}<td class="n">${num(m.ida + m.volta)}</tr>`).join("")}</table></div></details></div>
     <div class="grade"><section><h2>Viagens por turno</h2><div class="bx">${T.map(t => { const i = r.porTurno[t], n = i.ida + i.volta; return barra(t, n, mt, num(n), det(i)); }).join("")}</div></section>
-    <section><h2>Viagens por instituição</h2><div class="bx">${r.instituicoes.map(i => barra(i.nome, i.ida + i.volta, mi, num(i.ida + i.volta), `${pl(i.alunos, "cadastro", "cadastros")} · ${det(i)}`)).join("")}</div></section></div>
+    <section><h2>Viagens por instituição</h2><div class="bx">${r.instituicoes.map(i => barra(i.nome, i.ida + i.volta, mi, num(i.ida + i.volta), `${pl(i.alunos, "cadastro", "cadastros")}, ${det(i)}`)).join("")}</div></section></div>
     <h2>Média de alunos por viagem</h2><div class="bx pares">${pv.map(o => barra(`${o.turno}, ${o.dir}`, o.media, mv, num(o.media, 1), `maior quantidade: ${o.pico}, em ${br(o.diaPico)}`)).join("")}</div>
     <div class="grade"><section><h2>Alunos por dia da semana</h2><div class="bx">${sem.map(s => barra(s[0], s[1], ms, num(s[1], 1))).join("")}<small>Média dos dias com transporte.</small></div></section>
-    <section><h2>Dias com mais alunos</h2><div class="bx">${maiores.map(d => `<div class="ln"><span>${longa(d.dia)}<small>ida ${d.ida} · volta ${d.volta}</small></span><b>${pl(d.alunos, "aluno", "alunos")}</b></div>`).join("")}</div></section></div>` : '<div class="bx">Ainda não há viagens neste período.</div>'}</main>`;
+    <section><h2>Dias com mais alunos</h2><div class="bx">${maiores.map(d => `<div class="ln"><span>${longa(d.dia)}<small>ida ${d.ida}, volta ${d.volta}</small></span><b>${pl(d.alunos, "aluno", "alunos")}</b></div>`).join("")}</div></section></div>` : '<div class="bx">Ainda não há viagens neste período.</div>'}</main>`;
   },
   async relatorio() {
     if (v.rate < v.rde) v.rate = v.rde;
@@ -2412,8 +2659,8 @@ function pintarRastreio() {
     <p class="nota alerta"><b>Deixe esta tela aberta e o celular no suporte.</b> Com a tela bloqueada ou em outro aplicativo, o envio pode parar.${tx.trava === "sim" ? " A tela vai ficar acesa." : " Este aparelho não garantiu a tela acesa: aumente o tempo de bloqueio nas configurações do celular."}</p>${tx.fim ? `<p class="erro">${esc(tx.fim)}</p>` : ""}${btn("rastfim", "ENCERRAR RASTREAMENTO", "", "pri gigante fim")}`;
   else if (tx.fase === "obtendo") h = `<section class="bx" aria-live="polite">${cab()}<p>Procurando a localização. Se o celular perguntar, toque em <b>Permitir</b>.</p></section>`;
   else if (d.minha) h = `<section class="bx">${cab(d.minha)}<p>Você deixou este rastreamento ligado. Última transmissão: ${horaMs(d.minha.em)}.</p></section>${btn("rastretoma", "CONTINUAR NESTE APARELHO", "", "pri gigante")}${btn("rastfim", "Encerrar rastreamento", "", "bot largo-todo")}`;
-  else h = `<section class="bx" aria-live="polite">${cab()}${tx.fim ? `<p>${esc(tx.fim)}</p>` : ""}${d.motivo ? `<p>Hoje não há transporte: ${esc(d.motivo)}.</p>` : `<label>Viagem de hoje<select id="rast-viagem">${opts([["", "Escolha a viagem"], ...d.viagens.map(x => [x.turno + "." + x.dir, `${nomeViagem(x)} (${x.ocupada ? "já em transmissão" : pl(x.alunos, "passageiro", "passageiros")})`])], escolhida)}</select></label>`}</section>
-    ${d.motivo ? "" : `${btn("rastinicio", "INICIAR RASTREAMENTO", "", "pri gigante")}<p class="nota"><b>Nesta demonstração o GPS é simulado</b> e nada sai deste aparelho. No sistema, a localização do celular é enviada a cada 30 segundos, só durante a viagem. Quem vê: os alunos da lista e a administração.</p>`}`;
+  else h = `<section class="bx" aria-live="polite">${cab()}${tx.fim ? `<p>${esc(tx.fim)}</p>` : ""}${d.motivo ? `<p>Hoje não há transporte: ${esc(d.motivo)}.</p>` : `<label>Volta de hoje<select id="rast-viagem">${opts([["", "Escolha a volta"], ...d.viagens.map(x => [x.turno + "." + x.dir, `${nomeViagem(x)} (${x.ocupada ? "já em transmissão" : pl(x.alunos, "passageiro", "passageiros")})`])], escolhida)}</select></label>`}</section>
+    ${d.motivo ? "" : `${btn("rastinicio", "INICIAR RASTREAMENTO", "", "pri gigante")}<p class="nota"><b>Nesta demonstração o GPS é simulado</b> e nada sai deste aparelho. No sistema, a localização do celular é enviada a cada 30 segundos, só durante a volta. Quem vê: os alunos da lista e a administração.</p>`}`;
   // Só troca o que mudou, para não fechar a lista de viagens nem repetir a leitura em voz alta.
   if (e.dataset.h !== h) { e.dataset.h = h; e.innerHTML = h; }
 }
@@ -2430,12 +2677,13 @@ const SITUACAO = {
 // Início do aluno: enquanto o motorista transmite uma viagem dele, mostra em que etapa ela está.
 // O último desenho fica guardado: o cartão já vem junto com a tela, em vez de aparecer depois e empurrar o resto.
 async function buscarTrilha() {
-  const meus = dados, h = meus.ini?.hoje, temViagem = !!(h?.ida || h?.volta) || (est.agora || "").slice(11, 13) < "06"; // a volta da noite pode passar da meia-noite
+  const meus = dados, h = meus.ini?.hoje, temViagem = !!h?.volta || (est.agora || "").slice(11, 13) < "06"; // a volta da noite pode passar da meia-noite
   if (!temViagem) { meus.trilha = ""; return; }
   const d = await api("GET", "/api/onibus").catch(() => null), x = d?.viagens.find(y => y.ativa && y.chave === d.escolhida);
   if (!d) return;
-  meus.trilha = !x ? "" : `<h2>Agora</h2><section class="bx trilha"><div class="cab"><div><h3>Seu ônibus está a caminho</h3><small>${nomeViagem(x)}</small></div>${d.viagem && d.agora - d.viagem.em < 120000 ? '<span class="tag ok">Ao vivo</span>' : '<span class="tag">Sem sinal recente</span>'}</div>
-    <div class="trilho" aria-hidden="true"><span class="ponto feita">${svg(CERTO)}</span><u class="feita"></u>${onibusMarca}<u></u><span class="ponto"></span></div><div class="etapas"><span>Programada</span><b>A caminho</b><span>Encerrada</span></div>${btn("ir", "Ver no mapa", 'data-v="onibus"', "pri")}</section>`;
+  const vivo = d.viagem && d.agora - d.viagem.em < 120000;
+  // O ônibus fica no meio porque marca a etapa, não a distância; a estrada só anda com sinal recente.
+  meus.trilha = !x ? "" : `<button type="button" class="faixa via ${vivo ? "viva" : ""}" data-a="ir" data-v="onibus" aria-label="Ônibus a caminho. ${nomeViagem(x)}, ${vivo ? "tempo real" : "sem sinal recente"}. Ver no mapa"><span class="via-e"><span class="pista"><span class="pt"><i class="sinal"></i>${vivo ? "A caminho" : "Sem sinal"}</span><i class="riscos"></i>${onibusMarca}<span class="pt mapa">Ver no mapa</span></span></span></button>`;
 }
 async function pintarTrilha() {
   if (!$("#trilha")) return;
@@ -2462,7 +2710,7 @@ function ligarMapa() {
     },
     mostrar: (s, x, conectado) => {
       const d = dados.bus, [cor, nome, frase] = SITUACAO[s], vivo = x?.status === "ativa", esc1 = d?.viagens.find(y => y.chave === d.escolhida);
-      const texto = s === "nenhuma" && d?.motivo ? `Hoje não há transporte: ${esc(d.motivo)}.` : s === "nenhuma" && d && !d.viagens.length && est.eu.papel === "aluno" ? frase + " Você não está na lista de nenhuma viagem hoje." : s === "encerrada" && !/motorista/.test(x.motivo || "") ? "O rastreamento foi encerrado. Não há localização disponível no momento." : frase;
+      const texto = s === "nenhuma" && d?.motivo ? `Hoje não há transporte: ${esc(d.motivo)}.` : s === "nenhuma" && d && !d.viagens.length && est.eu.papel === "aluno" ? frase + " Você não está na lista de nenhuma volta hoje." : s === "encerrada" && !/motorista/.test(x.motivo || "") ? "O rastreamento foi encerrado. Não há localização disponível no momento." : frase;
       const h = `<div class="cab">${vivo ? `<span class="q">${onibusMarca}</span>` : ""}<div><h3>${esc1 ? nomeViagem(esc1) : "Ônibus"}</h3>${vivo ? `<small>Atualizado às ${horaMs(x.em)}</small>` : ""}</div><span class="tag ${cor}">${nome}</span></div>${texto ? `<p>${texto}</p>` : ""}${conectado ? "" : "<p><b>Conexão perdida.</b> Tentando de novo automaticamente.</p>"}`;
       if (info.dataset.h !== h) { info.dataset.h = h; info.innerHTML = h; }
       $("#bus-centro").hidden = !vivo || !$("#mapa .leaflet-map-pane");
@@ -2474,8 +2722,13 @@ function ligarMapa() {
   m.pronto.catch(e => { if (mapa === m) info.innerHTML = `<p>${esc(e.message)}</p>${btn("ir", "Tentar de novo", 'data-v="onibus"', "bot")}`; });
 }
 
-const CONTAS = [[10, "agenda", "Aluno", "Ana: programa ida e volta e vê o ônibus no mapa"], [1, "embarque", "Motorista", "Vê a lista, marca a presença e transmite a viagem"], [0, "ajustes", "Master", "Cadastros, bloqueios, relatório e mapa"]];
+const CONTAS = [[10, "agenda", "Aluno", "Ana: programa ida e volta e vê o ônibus no mapa"], [1, "embarque", "Motorista", "Vê a lista, marca a presença e transmite a volta"], [0, "ajustes", "Master", "Cadastros, bloqueios, relatório e mapa"]];
 const CASOS = [[16, "Primeiro acesso", "Gabi cria o próprio PIN"], [11, "Termo de responsabilidade", "Bruno ainda precisa aceitar"], [13, "Cadastro vencendo", "Davi vê o aviso de renovação"], [14, "Cadastro vencido", "Elisa não consegue programar"]];
+const escolhida = d => { const t = T.flatMap(t => ["ida", "volta"].map(x => [t, x])); return t.find(([t, x]) => v.turno === t && v.traj.toLowerCase() === x) || t.find(([t, x]) => d.viagens[t][x].length) || t[0]; };
+const quadro = (d, total) => { const [et, ex] = escolhida(d); return `<div class="quadro ${total ? "com-total" : ""}" role="group" aria-label="Escolha a viagem"><span></span>${T.map(t => `<span>${t}</span>`).join("")}${total ? "<span>Total</span>" : ""}${["ida", "volta"].map(x => `<span class="q-l">${x === "ida" ? "Ida" : "Volta"}</span>${T.map(t => `<button type="button" data-a="quadro" data-t="${t}" data-x="${x === "ida" ? "Ida" : "Volta"}" aria-pressed="${t === et && x === ex}" aria-label="${x}, ${t}: ${pl(d.viagens[t][x].length, "passageiro", "passageiros")}">${d.viagens[t][x].length}</button>`).join("")}${total ? `<b class="tot">${T.reduce((s, t) => s + d.viagens[t][x].length, 0)}</b>` : ""}`).join("")}</div>`; };
+// No papel saem todas as viagens, qualquer que seja a escolhida na tela.
+const paraPapel = d => { const g = [v.turno, v.traj]; v.turno = v.traj = "Todos"; const h = viagens(d, false); [v.turno, v.traj] = g; return h; };
+const marcados1 = l => `${l.filter(p => p.embarcou !== null).length} de ${l.length} marcados`;
 const TELAS = {
   rastreio: async () => {
     dados.rast = await api("GET", "/api/rastreio");
@@ -2515,15 +2768,16 @@ const TELAS = {
     const amanha = p?.dia === soma(d.hoje.dia, 1), nome = p && (amanha ? "amanhã" : "em " + curta(p.dia));
     const ate = l => l > est.agora ? "Prazo: " + quando(l) : "Prazo encerrado";
     const trecho = (t, turno, vazio, l) => `<div class="${turno ? "vai" : vazio === "A confirmar" ? "conf" : "fica"}"><small>${t}</small><b>${turno || vazio}</b><small>${ate(l)}</small></div>`;
-    const linha = x => `<div class="dia"><div class="data" role="img" aria-label="${longa(x.dia)}"><small>${S[dt(x.dia).getUTCDay()].slice(0, 3)}</small><b>${curta(x.dia)}</b></div>
-      <div class="info">${etiqueta(x)}${x.motivo || turnos(x) ? `<small>${esc(x.motivo || (x.ida && x.volta ? x.ida + " → " + x.volta : turnos(x)))}</small>` : ""}</div>
-      ${x.editavel ? btn("dia", x.estado === "nao-informado" ? "Programar" : "Alterar", `data-dia="${x.dia}" aria-label="Alterar ${longa(x.dia)}"`) : ""}</div>`;
-    return topo("Olá, " + e.nome.split(" ")[0], `${e.categoria} · ${e.instituicao}`) + `<main>${cartaoValidade(d.valido_ate)}${cartaoPush(true)}<div id="trilha" data-h="${esc(dados.trilha || "")}">${dados.trilha || ""}</div>${semana(d)}<div class="cols"><div><h2>Próxima viagem</h2>
-    ${p ? `<section class="hero"><div class="cab"><div><h3>${longa(p.dia)}</h3>${amanha ? "<p>Amanhã</p>" : ""}</div>${etiqueta(p)}</div>
-    ${p.estado === "programado" ? `<div class="trechos">${trecho("Ida", p.ida, "Não vou", p.prazoIda)}${trecho("Volta", p.volta, p.op === 4 ? "A confirmar" : p.op === 3 ? "Não vou" : "Não volto", p.prazoVolta)}</div>` : `<p class="falta">Você ainda não disse se vai de ônibus.<br>${prazo(p)}</p>`}
-    ${p.editavel ? `<div class="acoes">${btn("dia", p.estado === "nao-informado" || p.op === 3 ? "Programar" : "Alterar", `data-dia="${p.dia}"`, "claro")}${p.op === 3 ? "" : btn("naovou", "Não vou " + nome, `data-dia="${p.dia}"`, "vazado")}</div>` : ""}</section>` : '<div class="bx">Não há viagens nos próximos dias.</div>'}
-    <h2>Hoje</h2><div class="bx dias">${linha(d.hoje)}</div></div>
-    <div><h2>Próximos dias</h2><div class="bx dias">${d.proximos.filter(x => x !== p).slice(0, 3).map(linha).join("")}</div>${btn("ir", "Ver agenda completa", 'data-v="agenda"', "sec cheio")}</div></div></main>`;
+    const dias = Array.from({ length: 7 }, (_, i) => { const dia = soma(d.hoje.dia, i); return [d.hoje, ...d.proximos].find(x => x.dia === dia) || { dia, motivo: "Fim de semana" }; });
+    const fds = x => x.motivo === "Fim de semana";
+    const linha = (x, i) => fds(x) ? (fds(dias[i - 1] || {}) ? "" : `<li class="fds"><span class="parada"></span><span>Fim de semana, sem transporte</span></li>`) : `<li class="${i ? "" : "hoje"}"><span class="parada">${i ? `<i class="pto ${classe(x)}"></i>` : onibusMarca}</span><time datetime="${x.dia}"><small>${i ? S[dt(x.dia).getUTCDay()].slice(0, 3) : "hoje"}</small><b>${curta(x.dia)}</b></time>
+      <span class="sit ${classe(x)}"><b>${classe(x) === "pend" && x.estado === "nao-informado" ? "Falta responder" : rotulo(x)}</b>${x.motivo || turnos(x) ? `<small>${esc(x.motivo || (x.ida && x.ida === x.volta ? x.ida : turnos(x)))}</small>` : ""}</span>${x.editavel ? btn("dia", x.estado === "nao-informado" ? "Programar" : "Alterar", `data-dia="${x.dia}" aria-label="Alterar ${longa(x.dia)}"`) : "<span></span>"}</li>`;
+    const quandoP = p && (amanha ? "amanhã" : "em " + curta(p.dia)), dataP = p && longa(p.dia)[0].toUpperCase() + longa(p.dia).slice(1);
+    return topo("Olá, " + e.nome.split(" ")[0], `${e.categoria}, ${e.instituicao}`) + `<main class="inicio"><div id="trilha" data-h="${esc(dados.trilha || "")}">${dados.trilha || ""}</div><div class="recados">${cartaoPush(true)}</div>
+    ${p ? `<section class="pergunta"><h2>${p.estado === "nao-informado" ? `Você vai no ônibus ${quandoP}?` : p.op === 3 ? `Você não vai no ônibus ${quandoP}` : `Você vai no ônibus ${quandoP}`}</h2><p>${dataP}${p.estado === "nao-informado" ? "<br>" + prazo(p).replace("Altere", "Responda").replace(/, (\d+)h/g, (_, n) => `, ${n === "1" ? "à" : "às"} ${n}h`) : ""}</p>
+    ${p.estado === "programado" ? `<div class="trechos">${trecho("Ida", p.ida, "Não vou", p.prazoIda)}${trecho("Volta", p.volta, p.op === 4 ? "A confirmar" : p.op === 3 ? "Não vou" : "Não volto", p.prazoVolta)}</div>` : ""}
+    ${p.editavel ? `<div class="acoes">${btn("dia", p.estado === "nao-informado" || p.op === 3 ? "Programar" : "Alterar", `data-dia="${p.dia}"`, "amarelo")}${p.op === 3 ? "" : btn("naovou", "Não vou", `data-dia="${p.dia}"`, "vazado")}</div>` : ""}${linhaValidade(d.valido_ate)}</section>` : prazoCadastro(d.valido_ate) === "venceu" ? `<section class="pergunta"><h2>Seu cadastro venceu em ${br(d.valido_ate)}</h2><p>Para voltar a programar viagens, renove pessoalmente na Sec. de Educação.</p></section>` : `<section class="pergunta"><h2>Sem viagens nos próximos dias</h2>${linhaValidade(d.valido_ate)}</section>`}
+    <section class="semana2"><h2>Sua semana</h2><ol class="rota">${dias.map(linha).join("")}</ol>${btn("ir", "Ver agenda completa", 'data-v="agenda"', "sec cheio")}</section></main>`;
   },
   agenda: async () => {
     const l = dados.agenda = await api("GET", "/api/agenda?mes=" + v.mes), [a, m] = v.mes.split("-");
@@ -2540,14 +2794,15 @@ const TELAS = {
     return topo("Avisos", "Recados do transporte") + `<main>${pushAtivo() ? "" : cartaoPush()}${bl.length ? `<h2>Datas sem transporte</h2><div class="bx">${bl.map(b => `<div class="ln"><span>${b.de === b.ate ? br(b.de) : `${br(b.de)} a ${br(b.ate)}`}<small>${esc(b.motivo)}</small></span></div>`).join("")}</div>` : ""}${[["Hoje", l.filter(n => n.criada.slice(0, 10) === est.hoje)], ["Anteriores", l.filter(n => n.criada.slice(0, 10) !== est.hoje)]].map(([t, x]) => x.length ? `<h2 class="quando">${t}</h2>${x.map(cartaoAviso).join("")}` : "").join("") || vazio("Tudo em dia por aqui", "Quando houver um recado ou lembrete, ele aparece nesta tela.")}
     ${pushAtivo() ? cartaoPush() : ""}</main>`;
   },
-  conta: async () => topo("Conta", est.eu.nome) + `<main><div class="cols"><div>${est.perfis?.length > 1 ? `<h2>Meus cadastros</h2>${perfis(true)}` : ""}${est.eu.valido_ate || est.termo?.em ? `<h2>Situação do cadastro</h2><div class="bx">${est.eu.valido_ate ? `<p>${prazoCadastro(est.eu.valido_ate) === "venceu" ? "Venceu em" : "Válido até"} <b>${br(est.eu.valido_ate)}</b></p><small>A renovação é presencial, na administração.</small>` : ""}${est.termo?.em && est.termo.texto ? `<details class="termo"><summary>Termo aceito em ${br(est.termo.em)}</summary><div class="pre">${esc(est.termo.texto)}</div></details>` : ""}</div>` : ""}<h2>Trocar ${est.eu.papel === "admin" ? "senha" : "PIN"}</h2><div class="bx">${formPin(false)}</div>
+  conta: async () => topo("Conta", est.eu.nome) + `<main><div class="cols"><div>${est.perfis?.length > 1 ? `<h2>Meus cadastros</h2>${perfis(true)}` : ""}${est.eu.valido_ate || est.termo?.em ? `<h2>Situação do cadastro</h2><div class="bx">${est.eu.valido_ate ? `<p>${prazoCadastro(est.eu.valido_ate) === "venceu" ? "Venceu em" : "Válido até"} <b>${br(est.eu.valido_ate)}</b></p><small>A renovação é presencial, na Sec. de Educação.</small>` : ""}${est.termo?.em && est.termo.texto ? `<details class="termo"><summary>Termo aceito em ${br(est.termo.em)}</summary><div class="pre">${esc(est.termo.texto)}</div></details>` : ""}</div>` : ""}<h2>Trocar ${est.eu.papel === "admin" ? "senha" : "PIN"}</h2><div class="bx">${formPin(false)}</div>
     </div><div>${instalado() ? "" : `<div data-instalar><h2>Aplicativo</h2><div class="bx"><p class="nota">Tenha o sistema com ícone próprio no celular ou no computador.</p>${btnInstalar("sec")}</div></div>`}<h2>Privacidade</h2><div class="bx">${privacidade()}<a class="sec" href="/api/meus-dados" download>Baixar os dados deste cadastro</a></div>${btn("sair", "Sair deste aparelho", "", "sec perigo")}</div></div></main>`,
 
   embarque: async () => {
     const h = est.hoje, d = await api("GET", "/api/embarque?dia=" + (v.dia === soma(h, 1) ? v.dia : h));
     dados.dia = d.dia; dados.viagens = d.viagens;
-    return topo("Embarque", longa(d.dia)) + `<main><div class="barra"><div class="abas">${[[h, "Hoje"], [soma(h, 1), "Amanhã"]].map(x => `<button data-a="vdia" data-dia="${x[0]}" aria-pressed="${d.dia === x[0]}">${x[1]}</button>`).join("")}</div>${d.motivo ? "" : filtrosViagem()}<div class="lado">${btnAtraso(d)}${btn("imprimir", "Imprimir lista", "", "bot")}</div></div>
-    ${d.motivo ? `<div class="bx">Sem transporte: ${esc(d.motivo)}</div>` : viagens(d, d.dia === h)}</main>`;
+    const [et, ex] = escolhida(d), l = d.viagens[et][ex], hj = d.dia === h;
+    return topo("Embarque", longa(d.dia)) + `<main><div class="abas" style="margin:0">${[[h, "Hoje"], [soma(h, 1), "Amanhã"]].map(x => `<button data-a="vdia" data-dia="${x[0]}" aria-pressed="${d.dia === x[0]}">${x[1]}</button>`).join("")}</div>
+    ${d.motivo ? `<div class="bx">Sem transporte: ${esc(d.motivo)}</div>` : `${quadro(d)}<div class="lista-cab"><h2>${ex === "ida" ? "Ida" : "Volta"}, ${et}</h2><span id="marcados" aria-live="polite">${hj ? marcados1(l) : pl(l.length, "passageiro", "passageiros")}</span></div><div class="links">${btnAtraso(d)}${btn("imprimir", "Imprimir lista", "", "bot")}</div><div class="chamada">${listaEmbarque(l, hj && ex)}</div><div id="papel" class="so-papel">${paraPapel(d)}</div>`}</main>`;
   },
 
   movimentacao: async () => {
@@ -2555,33 +2810,35 @@ const TELAS = {
     const d = await api("GET", "/api/admin/dia?dia=" + v.dia), n = x => T.reduce((s, t) => s + d.viagens[t][x].length, 0);
     dados.dia = d.dia; dados.viagens = d.viagens;
     const nomes = (t, l, f) => l.length ? `<details class="bx"><summary>${t}: ${l.length}</summary>${l.map(p => `<div class="ln"><span>${esc(p.nome)}<small>${esc(f(p))}</small></span></div>`).join("")}</details>` : "";
-    return topo("Viagens", longa(d.dia)) + `<main><div class="barra">${abas()}<label class="nao-papel">Data<input type="date" value="${d.dia}" data-v="dia" required></label><div class="lado acoes">${d.dia === est.hoje ? btn("ir", "Ver no mapa", 'data-v="onibus"', "pri") : ""}${d.dia >= est.hoje && !d.motivo ? btn("incluir", "Incluir aluno", "", "bot") : ""}${btnAtraso(d)}${btn("imprimir", "Imprimir", "", "bot")}</div></div>
-    ${d.motivo ? `<div class="bx">Sem transporte: ${esc(d.motivo)}</div>` : `<div class="num"><div class="bx i"><b>${n("ida")}</b>na ida</div><div class="bx v"><b>${n("volta")}</b>na volta</div><div class="bx"><b>${d.naoInformados.length}</b>não informaram</div><div class="bx"><b>${d.aConfirmar.length}</b>com volta a confirmar</div></div>
-    <div class="barra sub"><h2>Passageiros por turno</h2>${filtrosViagem()}</div>${viagens(d, false)}<h2>Pendências</h2><div class="grade">${nomes("Não informaram", d.naoInformados, p => p.instituicao) + nomes("Volta a confirmar", d.aConfirmar, p => `${p.instituicao} · turno habitual: ${p.turno}`) || '<div class="bx">Nenhuma pendência.</div>'}</div>`}</main>`;
+    const [et, ex] = escolhida(d), l = d.motivo ? [] : d.viagens[et][ex];
+    const pend = (t, l, f) => l.length ? `<details class="bx pend-l" ${l.length < 6 ? "open" : ""}><summary><b>${t}: ${l.length}</b></summary>${l.map(p => `<div class="ln"><span>${esc(p.nome)}<small>${esc(f(p))}</small></span></div>`).join("")}</details>` : "";
+    return topo("Viagens", longa(d.dia)) + `<main><div class="barra topo-dia">${abas()}<label class="nao-papel" aria-label="Data"><input type="date" value="${d.dia}" data-v="dia" required></label>${d.dia === est.hoje ? btn("ir", "Ver no mapa", 'data-v="onibus"', "bot forte") : ""}</div>
+    ${d.motivo ? `<div class="bx">Sem transporte: ${esc(d.motivo)}</div>` : `<div class="so-papel">${paraPapel(d)}</div><div class="dia-adm"><div>${quadro(d, true)}<div class="lista-cab"><h2>${ex === "ida" ? "Ida" : "Volta"}, ${et}</h2><span>${pl(l.length, "passageiro", "passageiros")}</span></div><div class="links">${d.dia >= est.hoje ? btn("incluir", "Incluir aluno") : ""}${btnAtraso(d)}${btn("imprimir", "Imprimir")}</div><div class="chamada duas-col">${listaEmbarque(l)}</div></div>
+    <div><h2 style="margin-top:4px">Pendências</h2>${pend("Não informaram", d.naoInformados, p => p.instituicao) || '<div class="bx">Nenhuma pendência.</div>'}</div></div>`}</main>`;
   },
   pessoas: async () => {
     dados.pessoas = await api("GET", "/api/admin/pessoas");
     dados.inst = await api("GET", "/api/admin/instituicoes");
     return topo("Pessoas", "Cadastros e acessos") + `<main><div class="barra pessoas"><label class="busca">Buscar por nome<input type="search" id="busca" value="${esc(v.busca)}"></label>
     <div class="duas">${campoSel("fTurno", "Período", ["Todos", ...T], v.fTurno, 'data-l="fTurno"')}${campoSel("fInst", "Instituição", ["Todas", ...dados.inst], v.fInst, 'data-l="fInst"')}</div><div class="lado">${btn("nova", "Cadastrar pessoa", "", "pri")}</div></div>
-    <label class="ck direita"><input type="checkbox" id="inativos" ${v.inativos ? "checked" : ""}>Mostrar desativados</label><label class="ck direita"><input type="checkbox" id="renovar" ${v.renovar ? "checked" : ""}>Só vencidos ou vencendo</label><div id="lista">${listaPessoas()}</div></main>`;
+    <label class="ck direita"><input type="checkbox" id="inativos" ${v.inativos ? "checked" : ""}>Mostrar desativados</label><label class="ck direita"><input type="checkbox" id="renovar" ${v.renovar ? "checked" : ""}>Só vencidos ou vencendo</label><div id="lista">${listaPessoas()}</div><div id="lote" class="lote nao-papel" role="region" aria-label="Pessoas selecionadas" ${v.varios ? "" : "hidden"}>${barraLote()}</div></main>`;
   },
   bloqueios: async () => {
     const [l, fer] = await Promise.all([api("GET", "/api/admin/bloqueios"), api("GET", "/api/admin/feriados")]), h = est.hoje;
     dados.bloqueios = l; dados.feriados = fer;
-    const notas = o => [o.de === o.ate ? S[dt(o.de).getUTCDay()] : "", o.ativo ? "" : o.unico ? "haverá ônibus em " + o.ano : "haverá ônibus todos os anos", o.ativo && o.unico ? "alterado só em " + o.ano : ""].filter(Boolean).join(" · ");
+    const notas = o => [o.de === o.ate ? S[dt(o.de).getUTCDay()] : "", o.ativo ? "" : o.unico ? "haverá ônibus em " + o.ano : "haverá ônibus todos os anos", o.ativo && o.unico ? "alterado só em " + o.ano : ""].filter(Boolean).join(", ");
     return topo("Bloqueio de datas", "Recessos e feriados") + `<main><div class="cols"><div><h2>Novo bloqueio</h2><form class="bx" data-f="bloqueio"><div class="duas"><label>Data inicial<input name="de" type="date" min="${h}" required></label><label>Data final<input name="ate" type="date" min="${h}"></label></div>
     <small>Para um único dia, deixe a data final vazia.</small><br><label>Motivo<input name="motivo" maxlength="120" placeholder="Ex.: recesso escolar" required></label>
     <fieldset><legend>Este bloqueio se repete?</legend><label class="ck"><input type="radio" name="anual" value="0" required>Não, só nesta data</label><label class="ck"><input type="radio" name="anual" value="1">Sim, todos os anos</label></fieldset>${err}<button class="pri">Bloquear e avisar alunos</button></form></div>
-    <div><h2>Períodos bloqueados</h2><div class="bx">${l.map(b => `<div class="ln"><span>${b.de === b.ate ? br(b.de) : `${br(b.de)} a ${br(b.ate)}`}<small>${esc(b.motivo)}${b.ate < h ? " · encerrado" : ""}</small></span>${b.ate < h ? "" : `<div class="acs">${btn("editarbloq", "Editar", `data-id="${b.id}" aria-label="Editar bloqueio de ${br(b.de)}"`)}${btn("desbloquear", "Remover", `data-id="${b.id}" aria-label="Remover bloqueio de ${br(b.de)}"`, "sec perigo")}</div>`}</div>`).join("") || "Nenhum período bloqueado."}</div>
-    <h2>Feriados e datas de todo ano</h2><div class="bx">${fer.map(o => `<div class="ln ${o.ativo ? "" : "livre"}"><span>${o.de === o.ate ? br(o.de) : `${br(o.de)} a ${br(o.ate)}`} · ${esc(o.nome)}<small>${notas(o)}</small></span><div class="acs">${btn("feriado", "Alterar", `data-c="${o.chave}" aria-label="Alterar ${esc(o.nome)}"`)}${o.proprio && o.ativo ? btn("tirarferiado", "Remover", `data-c="${o.chave}" aria-label="Remover ${esc(o.nome)}"`, "sec perigo") : ""}</div></div>`).join("")}</div>
+    <div><h2>Períodos bloqueados</h2><div class="bx">${l.map(b => `<div class="ln"><span>${b.de === b.ate ? br(b.de) : `${br(b.de)} a ${br(b.ate)}`}<small>${esc(b.motivo)}${b.ate < h ? ", encerrado" : ""}</small></span>${b.ate < h ? "" : `<div class="acs">${btn("editarbloq", "Editar", `data-id="${b.id}" aria-label="Editar bloqueio de ${br(b.de)}"`)}${btn("desbloquear", "Remover", `data-id="${b.id}" aria-label="Remover bloqueio de ${br(b.de)}"`, "sec perigo")}</div>`}</div>`).join("") || "Nenhum período bloqueado."}</div>
+    <h2>Feriados e datas de todo ano</h2><div class="bx">${fer.map(o => `<div class="ln ${o.ativo ? "" : "livre"}"><span>${o.de === o.ate ? br(o.de) : `${br(o.de)} a ${br(o.ate)}`}, ${esc(o.nome)}<small>${notas(o)}</small></span><div class="acs">${btn("feriado", "Alterar", `data-c="${o.chave}" aria-label="Alterar ${esc(o.nome)}"`)}${o.proprio && o.ativo ? btn("tirarferiado", "Remover", `data-c="${o.chave}" aria-label="Remover ${esc(o.nome)}"`, "sec perigo") : ""}</div></div>`).join("")}</div>
     <small>A lista mostra a próxima vez de cada data. Fins de semana já ficam sem transporte.</small></div></div></main>`;
   },
   comunicar: async () => {
     const l = await api("GET", "/api/admin/comunicados");
-    return topo("Avisar", "Mensagem aos alunos") + `<main><div class="cols"><div><h2>Novo aviso</h2><form class="bx" data-f="comunicado">${campoSel("dest", "Destinatários", ["Todos", ...T.map(t => [t, "Período " + t.toLowerCase()]), ["Alunos", "Somente alunos"], ["Estagiários", "Somente estagiários"]], "Todos")}
+    return topo("Avisar", "Mensagem aos alunos") + `<main><div class="cols"><div><h2>Novo aviso</h2><form class="bx" data-f="comunicado">${campoSel("dest", "Destinatários", ["Todos", ...T.map(t => [t, "Período da " + t.toLowerCase()]), ["Alunos", "Somente alunos"], ["Estagiários", "Somente estagiários"]], "Todos")}
     <label>Título<input name="titulo" maxlength="100" required></label><label>Mensagem<textarea name="texto" rows="5" maxlength="2000" required></textarea></label>${err}<button class="pri">Publicar e notificar</button></form></div>
-    <div><h2>Publicados</h2>${l.map(c => `<div class="bx"><div class="cab"><b>${esc(c.titulo)}</b><small>${br(c.criado)}</small></div><p class="pre">${esc(c.texto)}</p><small class="pe">Para: ${esc(c.dest)} · ${pl(c.enviados, "destinatário", "destinatários")}</small></div>`).join("") || vazio("Nenhum aviso publicado", "Os avisos que você enviar ficam guardados aqui.")}</div></div></main>`;
+    <div><h2>Publicados</h2>${l.map(c => `<div class="bx"><div class="cab"><b>${esc(c.titulo)}</b><small>${br(c.criado)}</small></div><p class="pre">${esc(c.texto)}</p><small class="pe">Para: ${esc(c.dest)}, ${pl(c.enviados, "destinatário", "destinatários")}</small></div>`).join("") || vazio("Nenhum aviso publicado", "Os avisos que você enviar ficam guardados aqui.")}</div></div></main>`;
   },
   ajustes: async () => {
     const [c, a, cp] = await Promise.all(["config", "auditoria", "copias"].map(x => api("GET", "/api/admin/" + x)));
@@ -2591,19 +2848,50 @@ const TELAS = {
     <h2>Privacidade</h2><div class="bx tres"><label>Responsável pelos dados<input name="responsavel" maxlength="120" value="${esc(c.responsavel)}" required></label><label>Contato para pedidos<input name="contato" maxlength="120" value="${esc(c.contato)}" required></label><label>Apagar registros após (meses)<input name="retencao" type="number" min="3" max="60" value="${c.retencaoMeses}" required></label></div>
     <h2>Rastreamento do ônibus</h2><div class="bx tres"><label>Encerrar sozinho se ficar sem sinal por (minutos)<input name="tolerancia" type="number" min="5" max="120" value="${c.toleranciaRastreio}" required></label></div>${err}<button class="pri">Salvar ajustes</button></form>
     <h2>Cópias de segurança</h2><div class="bx"><p class="nota">O sistema faz uma cópia por dia e guarda por 14 dias. Elas ficam só neste computador ou servidor.</p>${btn("copiar", "Fazer cópia agora", "", "bot")}<details class="copias"><summary>Ver cópias</summary><div id="copias">${linhasCopias(cp)}</div></details></div>
-    <h2>Últimas ações</h2><details class="bx"><summary>Ver registro</summary>${a.map(x => `<div class="ln"><span>${esc(x.acao)}${x.alvo ? ": " + esc(x.alvoNome || "pessoa excluída nº " + x.alvo) : ""}<small>${br(x.quando)} · ${esc(x.quem || "acesso excluído")}${x.detalhe ? " · " + esc(x.detalhe) : ""}</small></span></div>`).join("")}</details>${btn("ir", "Minha conta", 'data-v="conta"', "bot")}</main>`;
+    <h2>Últimas ações</h2><details class="bx"><summary>Ver registro</summary>${a.map(x => `<div class="ln"><span>${esc(x.acao)}${x.alvo ? ": " + esc(x.alvoNome || "pessoa excluída nº " + x.alvo) : ""}<small>${br(x.quando)}, ${esc(x.quem || "acesso excluído")}${x.detalhe ? ", " + esc(x.detalhe) : ""}</small></span></div>`).join("")}</details>${btn("ir", "Minha conta", 'data-v="conta"', "bot")}</main>`;
   },
 };
-function listaPessoas() {
-  const sa = t => t.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase(), b = sa(v.busca);
-  const l = dados.pessoas.filter(p => (v.inativos || !p.inativo) && (!v.renovar || prazoCadastro(p.valido_ate)) && sa(p.nome).includes(b) && (v.fTurno === "Todos" || p.periodos.includes(v.fTurno)) && (v.fInst === "Todas" || p.instituicao === v.fInst));
-  return `<p role="status" class="qtd">${pl(l.length, "pessoa", "pessoas")}</p><div class="bx gente">${l.map(p => `<div class="ln"><span data-a="pessoa" data-id="${p.id}">${esc(p.nome)}<small>${p.papel === "aluno" ? `${esc(p.categoria)} · ${esc(p.instituicao)} · ${p.periodos.join(", ")}` : PAPEL[p.papel]}${p.papel !== "aluno" || prazoCadastro(p.valido_ate) ? "" : p.valido_ate ? " · válido até " + br(p.valido_ate) : " · sem validade definida"}${p.inativo ? " · desativado" : p.trocar ? " · ainda não entrou com o PIN atual" : p.termo?.pendente ? " · termo pendente" : ""}${prazoCadastro(p.valido_ate) ? `<b class="prazo ${prazoCadastro(p.valido_ate)}">${prazoCadastro(p.valido_ate) === "venceu" ? "Venceu em" : "Vence em"} ${br(p.valido_ate)}</b>` : ""}</small></span><div class="acs">${!p.inativo && prazoCadastro(p.valido_ate) ? btn("renovar", "Renovar", `data-id="${p.id}" aria-label="Renovar cadastro de ${esc(p.nome)}"`) : ""}${p.id === est.eu.id ? "" : `<button type="button" class="mais" data-a="mais" aria-expanded="false" aria-label="Opções de ${esc(p.nome)}"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="5" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="12" cy="19" r="2"/></svg></button><div class="menu">`}${p.id === est.eu.id ? "" : btn("novopin", p.papel === "admin" ? "Nova senha" : "PIN padrão", `data-id="${p.id}" aria-label="Gerar novo PIN para ${esc(p.nome)}"`)}${btn("pessoa", "Abrir", `data-id="${p.id}" aria-label="Abrir ${esc(p.nome)}"`)}${p.id === est.eu.id ? "" : "</div>"}</div></div>`).join("") || "Ninguém encontrado. Mude a busca ou os filtros."}</div>`;
+// Ordem escolhida no cabeçalho da lista: quem não tem o dado fica no fim, nos dois sentidos.
+const COLUNAS = { nome: ["Nome", p => p.nome], inst: ["Instituição", p => p.papel === "aluno" ? p.instituicao : ""], validade: ["Validade", p => p.papel === "aluno" ? p.valido_ate : ""] };
+const marcados = new Set(); // pessoas selecionadas para uma ação em grupo
+function filtradas() {
+  const sa = t => t.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase(), b = sa(v.busca), valor = COLUNAS[v.ord][1], s = v.desc ? -1 : 1;
+  return dados.pessoas.filter(p => (v.inativos || !p.inativo) && (!v.renovar || prazoCadastro(p.valido_ate)) && sa(p.nome).includes(b) && (v.fTurno === "Todos" || p.periodos.includes(v.fTurno)) && (v.fInst === "Todas" || p.instituicao === v.fInst))
+    .sort((a, b) => { const x = valor(a), y = valor(b); return !x || !y ? !x - !y : s * x.localeCompare(y, "pt-BR", { sensitivity: "base" }); });
 }
+function listaPessoas() {
+  const l = filtradas(), livres = l.filter(p => p.id !== est.eu.id);
+  const quem = p => {
+    const prazo = prazoCadastro(p.valido_ate), dado = p.papel === "aluno" ? `${esc(p.categoria)}, ${esc(p.instituicao)}, ${p.periodos.join(", ")}` : PAPEL[p.papel];
+    const estado = [p.papel !== "aluno" || prazo ? "" : p.valido_ate ? "válido até " + br(p.valido_ate) : "sem validade definida", p.inativo ? "desativado" : p.trocar ? "ainda não entrou com o PIN atual" : p.termo?.pendente ? "termo pendente" : ""].filter(Boolean).join(", ");
+    return `${esc(p.nome)}<small><i>${dado}</i>${estado ? '<i class="sp">, </i>' : ""}<i>${estado}${prazo ? `<b class="prazo ${prazo}">${prazo === "venceu" ? "Venceu em" : "Vence em"} ${br(p.valido_ate)}</b>` : ""}</i></small>`;
+  };
+  const linha = p => v.varios
+    ? `<label class="ln"><input type="checkbox" data-marca="${p.id}" ${marcados.has(p.id) ? "checked" : ""} ${p.id === est.eu.id ? "disabled" : ""}><span>${quem(p)}</span></label>`
+    : `<div class="ln ${aoLado() && dados.aberta === p.id ? "atual" : ""}" data-id="${p.id}"><span data-a="pessoa" data-id="${p.id}">${quem(p)}</span><div class="acs">${!p.inativo && prazoCadastro(p.valido_ate) ? btn("renovar", "Renovar", `data-id="${p.id}" aria-label="Renovar cadastro de ${esc(p.nome)}"`) : ""}${p.id === est.eu.id ? "" : `<button type="button" class="mais" data-a="mais" aria-expanded="false" aria-label="Opções de ${esc(p.nome)}"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="5" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="12" cy="19" r="2"/></svg></button><div class="menu">`}${p.id === est.eu.id ? "" : btn("novopin", p.papel === "admin" ? "Nova senha" : "PIN padrão", `data-id="${p.id}" aria-label="Gerar novo PIN para ${esc(p.nome)}"`)}${btn("pessoa", "Abrir", `data-id="${p.id}" aria-label="Abrir ${esc(p.nome)}"`)}${p.id === est.eu.id ? "" : "</div>"}</div></div>`;
+  const ordem = `<div class="ordem nao-papel" role="group" aria-label="Ordenar a lista">${Object.entries(COLUNAS).map(([c, [t]]) => `<button type="button" data-a="ordenar" data-c="${c}" aria-pressed="${v.ord === c}" aria-label="Ordenar por ${t.toLowerCase()}${v.ord === c ? v.desc ? ", ordem decrescente" : ", ordem crescente" : ""}">${t}<svg viewBox="0 0 12 12" aria-hidden="true"><path d="${v.ord === c && v.desc ? "M2 4l4 4 4-4" : "M2 8l4-4 4 4"}"/></svg></button>`).join("")}</div>`;
+  return `<div class="cab-lista"><p role="status" class="qtd">${pl(l.length, "pessoa", "pessoas")}</p>${v.varios ? livres.length ? btn("todos", livres.every(p => marcados.has(p.id)) ? "Desmarcar todas" : "Marcar todas") : "" : btn("varios", "Selecionar várias")}</div><div class="bx gente">${l.length ? ordem + l.map(linha).join("") : "Ninguém encontrado. Mude a busca ou os filtros."}</div>`;
+}
+const escolhidas = () => dados.pessoas.filter(p => marcados.has(p.id));
+const ativos = () => escolhidas().filter(p => !p.inativo);
+const recebem = () => ativos().filter(p => p.papel === "aluno");
+const nomes = l => `<p class="nomes" tabindex="0">${l.map(p => `${esc(p.nome)}, ${p.papel === "aluno" ? esc(p.instituicao) : PAPEL[p.papel]}`).join("<br>")}</p>`;
+function barraLote() {
+  const n = marcados.size, vis = new Set(filtradas().map(p => p.id)), fora = [...marcados].filter(id => !vis.has(id)).length;
+  return `<b role="status">${n ? pl(n, "selecionada", "selecionadas") : "Nenhuma selecionada"}${fora ? `<small>${fora} fora do filtro atual</small>` : ""}</b><div>${btn("avisarvarios", "Avisar", recebem().length ? "" : "disabled", "bot")}${btn("desativarvarios", "Desativar", ativos().length ? "" : "disabled", "sec perigo")}${btn("varios", "Cancelar")}</div>`;
+}
+function pintarLote() {
+  const e = $("#lote"), t = $("[data-a=todos]"), l = filtradas().filter(p => p.id !== est.eu.id);
+  e.hidden = !v.varios; e.innerHTML = barraLote();
+  if (t) t.textContent = l.every(p => marcados.has(p.id)) ? "Desmarcar todas" : "Marcar todas";
+}
+const mostrarLista = () => { $("#lista").innerHTML = listaPessoas(); pintarLote(); };
+const fimLote = m => { v.varios = false; marcados.clear(); return depois(m); };
 
 function formPessoa(p) {
   const papel = p?.papel || "aluno", per = p?.periodos || [];
   abrir(`<h2 id="folha-titulo">${p ? esc(p.nome) : "Cadastrar pessoa"}</h2><form data-f="pessoa" data-id="${p?.id || ""}">
-  ${p ? `<p class="nota">${PAPEL[papel]} · CPF ${p.cpf}${p.inativo ? " · desativado em " + br(p.inativo) : ""}${p.termo ? `<br>${p.termo.pendente ? "Termo pendente" : "Termo aceito em " + br(p.termo.em)}` : ""}</p><br>` : campoSel("papel", "Tipo de acesso", Object.entries(PAPEL), papel, "data-papel") + '<label>CPF<input name="cpf" inputmode="numeric" maxlength="14" data-cpf autocomplete="off" required></label>'}
+  ${p ? `<p class="nota">${PAPEL[papel]}, CPF ${p.cpf}${p.inativo ? ", desativado em " + br(p.inativo) : ""}${p.termo ? `<br>${p.termo.pendente ? "Termo pendente" : "Termo aceito em " + br(p.termo.em)}` : ""}</p><br>` : campoSel("papel", "Tipo de acesso", Object.entries(PAPEL), papel, "data-papel") + '<label>CPF<input name="cpf" inputmode="numeric" maxlength="14" data-cpf autocomplete="off" required></label>'}
   <label>Nome completo<input name="nome" maxlength="100" value="${esc(p?.nome)}" autocomplete="off" required></label>
   <label>Telefone com DDD<input name="tel" type="tel" maxlength="15" value="${esc(tel(p?.tel || ""))}" data-tel required></label>
   <div id="so-aluno" ${papel === "aluno" ? "" : "hidden"}>${campoSel("instituicao", "Instituição", dados.inst, p?.instituicao)}
@@ -2614,7 +2902,9 @@ function formPessoa(p) {
   <label>Validade do cadastro<input type="date" name="valido_ate" ${p?.valido_ate < est.hoje ? "" : `min="${est.hoje}"`} value="${p?.valido_ate || ""}"></label><small>${prazoCadastro(p?.valido_ate) === "venceu" ? "<b class=\"prazo venceu\">Cadastro vencido.</b> " : ""}${p ? "Para renovar, informe a nova data com a pessoa presente. " : ""}Vazio: o cadastro não vence.</small>
   ${p ? '<small>Retirar um período cancela as viagens futuras nele e avisa a pessoa.</small>' : ""}</div>
   <div class="rodape">${err}<button class="pri">${p ? "Salvar cadastro" : "Cadastrar"}</button></div></form>
-  ${p && p.id !== est.eu.id ? `${btn("novopin", rotuloPin(p), `data-id="${p.id}"`)}${btn("ativo", p.inativo ? "Reativar" : "Desativar", `data-id="${p.id}" data-on="${p.inativo ? 1 : ""}"`)}${btn("excluir", "Excluir", `data-id="${p.id}"`, "sec perigo")}<br>` : ""}${btn("fechar", "Fechar")}`);
+  ${p && p.id !== est.eu.id ? `${btn("novopin", rotuloPin(p), `data-id="${p.id}"`)}${btn("ativo", p.inativo ? "Reativar" : "Desativar", `data-id="${p.id}" data-on="${p.inativo ? 1 : ""}"`)}${btn("excluir", "Excluir", `data-id="${p.id}"`, "sec perigo")}<br>` : ""}${btn("fechar", "Fechar")}`, !!p);
+  dados.aberta = p?.id;
+  for (const x of document.querySelectorAll("#lista .ln")) x.classList.toggle("atual", +x.dataset.id === dados.aberta);
 }
 const rotuloPin = p => p.papel === "admin" ? "Nova senha provisória" : "Voltar ao PIN padrão";
 const mostrarPin = (nome, r) => abrir(r.padrao
@@ -2625,32 +2915,41 @@ const trechosIncluir = p => ["ida", "volta"].map(x => {
   const tem = T.find(t => dados.viagens[t][x].some(y => y.id === p.id));
   return campoSel(x, x === "ida" ? "Ida" : "Volta", [["", tem ? "Manter " + tem : "Não incluir"], ...p.periodos.filter(t => t !== tem)], "");
 }).join("");
-const confirmar = (titulo, texto, acao, d, rotulo) => abrir(`<h2 id="folha-titulo">${esc(titulo)}</h2><p>${esc(texto)}</p>${err}${btn(acao, rotulo, d, "pri")}${btn("fechar", "Cancelar")}`);
+// risco: botão vermelho, para o que não tem volta.
+const confirmar = (titulo, texto, acao, d, rotulo, risco) => abrir(`<h2 id="folha-titulo">${esc(titulo)}</h2><p>${esc(texto)}</p>${err}${btn(acao, rotulo, d, risco ? "pri risco" : "pri")}${btn("fechar", "Cancelar")}`);
 
+// Dias que a pessoa já conhece pela tela aberta: Início traz os próximos, Agenda traz o mês.
+const diasDaTela = () => [...new Map([...(dados.agenda || []), ...(dados.ini ? [dados.ini.hoje, ...dados.ini.proximos] : [])].map(x => [x.dia, x])).values()].sort((a, b) => a.dia < b.dia ? -1 : 1);
+const escolhas = (nome, l, x, tipo = "radio") => `<div class="esc n${l.length}">${l.map(([valor, texto, cor = "", nomeLido = ""]) => `<label class="${cor}"><input type="${tipo}" name="${nome}" value="${esc(valor)}" ${[].concat(x).includes(valor) ? "checked" : ""} ${nomeLido ? `aria-label="${esc(nomeLido)}"` : ""}><span>${texto}</span></label>`).join("")}</div>`;
 function programar(dias) {
   dias = [...dias].sort();
-  const l = [...(dados.agenda || []), ...(dados.ini ? [dados.ini.hoje, ...dados.ini.proximos] : [])], d = l.find(x => x.dia === dias[0]) || {}, e = est.eu, op = d.op ?? 0;
-  const reps = [...new Map(dias.flatMap(x => (l.find(y => y.dia === x)?.repeticoes || []).map(r => [r.id, { ...r, dia: x }])).reverse()).values()];
-  const sems = [...new Set(dias.map(x => S[dt(x).getUTCDay()]))], temExc = dias.some(x => l.find(y => y.dia === x)?.origem === "dia");
-  dados.dias = dias;
-  const max = [soma(est.hoje, 366), e.valido_ate || "9999"].sort()[0], ate = [soma(dias.at(-1), 120), max].sort()[0];
-  abrir(`<h2 id="folha-titulo">Como você vai usar o ônibus?</h2><small>${dias.map(x => `${S[dt(x).getUTCDay()].slice(0, 3)} ${curta(x)}`).join(", ")}</small><form data-f="programar">
-  <fieldset aria-labelledby="folha-titulo">${OP.map((o, i) => `<label class="op"><input type="radio" name="op" value="${i}" ${i === op ? "checked" : ""}>${o}</label>`).join("")}</fieldset>
-  <div class="duas"><div id="cx-ida">${campoSel("ida", "Turno da ida", e.periodos, d.ida || e.per_ida)}</div><div id="cx-volta">${campoSel("volta", "Turno da volta", e.periodos, d.volta || e.per_volta)}</div></div>
-  <fieldset><legend>Repetir</legend>${[["nao", "Não repetir"], ["semana", "Toda " + sems.join(" e ")], ["todos", "Todos os dias com transporte"]].map(([x, t], i) => `<label class="ck"><input type="radio" name="repetir" value="${x}" ${i ? "" : "checked"}>${t}</label>`).join("")}</fieldset>
-  <div id="cx-ate" hidden><label>Repetir até<input type="date" name="ate" value="${ate}" min="${dias.at(-1)}" max="${max}"></label>${max === e.valido_ate ? `<small>Seu cadastro vale até ${br(max)}.</small>` : ""}</div>
+  const l = diasDaTela(), d = l.find(x => x.dia === dias[0]) || {}, e = est.eu, per = e.periodos, op = d.op === 4 ? 1 : d.op ?? 0;
+  // Os dias escolhidos e, até completar cinco, os próximos que ainda podem ser programados.
+  const livres = l.filter(x => x.editavel && !dias.includes(x.dia)).map(x => x.dia), mostra = [...dias, ...[...livres.filter(x => x > dias[0]), ...livres.filter(x => x < dias[0]).reverse()].slice(0, Math.max(0, 5 - dias.length))].sort();
+  const max = [soma(est.hoje, 366), e.valido_ate || "9999"].sort()[0], turno = x => per.includes(x) ? x : per[0], quandoT = t => t === "Manhã" ? "de manhã" : "à " + t.toLowerCase();
+  const linha = (dir, vai, nao, atual) => `<fieldset><legend>${dir === "ida" ? "Ida" : "Volta"}</legend>${escolhas(dir, [...per.map(t => [t, per.length === 1 ? `${vai} ${quandoT(t)}` : t, "vai"]), ["", nao, "nao"]], atual)}</fieldset>`;
+  abrir(`<h2 id="folha-titulo">Programar viagem</h2><form data-f="programar" class="prog">
+  <fieldset><legend>Dias</legend>${escolhas("dias", mostra.map(x => [x, `<small>${x === est.hoje ? "hoje" : S[dt(x).getUTCDay()].slice(0, 3)}</small>${curta(x)}`, "", longa(x)]), dias, "checkbox")}</fieldset>
+  ${linha("ida", "Vou", "Não vou", [0, 1].includes(op) ? turno(d.ida || e.per_ida) : "")}
+  ${linha("volta", "Volto", "Não volto", [0, 2].includes(op) ? turno(d.volta || e.per_volta) : "")}
+  <fieldset class="fio"><legend>Repetir</legend>${escolhas("repetir", [["nao", ""], ["semana", ""], ["todos", "Todos os dias"]], "nao")}</fieldset>
+  <div id="cx-ate" hidden><p class="ate-linha"><span>Até ${br(max)}${max === e.valido_ate ? ", fim do seu cadastro" : ""}</span><button type="button" data-a="mudarate">Mudar</button></p><label hidden>Repetir até<input type="date" name="ate" value="${max}" max="${max}"></label></div>
   <div class="rodape">${err}<button class="pri">Salvar programação</button></div></form>
-  ${temExc ? btn("desfazer", `Desfazer a alteração ${dias.length > 1 ? "destes dias" : "deste dia"}`) : ""}
-  ${reps.map(r => `<div class="ln"><span>${r.semana === -1 ? "Todos os dias" : "Toda " + S[r.semana]}: ${OP[r.op].toLowerCase()}<small>De ${br(r.de)} até ${br(r.ate)}</small></span>${btn("encerrar", "Encerrar em " + curta(r.dia), `data-id="${r.id}" data-dia="${r.dia}"`)}</div>`).join("")}${btn("fechar", "Cancelar")}`);
+  ${btn("desfazer", "")}${btn("fechar", "Cancelar")}`);
   ajustarFolha();
 }
+const diasMarcados = f => [...f.querySelectorAll("[name=dias]:checked")].map(x => x.value).sort();
 function ajustarFolha() {
   const f = folha.querySelector('[data-f="programar"]');
   if (!f) return;
-  const o = +f.op.value;
-  $("#cx-ida").hidden = ![0, 1, 4].includes(o);
-  $("#cx-volta").hidden = ![0, 2].includes(o);
+  const dias = dados.dias = diasMarcados(f), varios = dias.length > 1, texto = (v, t) => { f.querySelector(`[name=repetir][value=${v}]+span`).textContent = t; };
+  texto("nao", varios ? "Só nestes dias" : "Só neste dia");
+  texto("semana", dias.length === 1 ? "Toda " + S[dt(dias[0]).getUTCDay()] : "Toda semana");
   $("#cx-ate").hidden = f.repetir.value === "nao";
+  f.ate.min = dias.at(-1) || est.hoje;
+  const des = folha.querySelector("[data-a=desfazer]"), l = diasDaTela();
+  des.hidden = !dias.length || !dias.some(x => l.find(y => y.dia === x)?.origem === "dia");
+  des.textContent = "Desfazer a alteração " + (varios ? "destes dias" : "deste dia");
 }
 
 const NAV = { aluno: [["inicio", "Início"], ["agenda", "Agenda"], ["onibus", "Ônibus"], ["avisos", "Avisos"], ["conta", "Conta"]], motorista: [["embarque", "Embarque"], ["rastreio", "Rastreamento"], ["conta", "Conta"]],
@@ -2700,10 +2999,11 @@ async function desenhar(t = tela, foco = false) {
   try { h = await TELAS[t](); }
   catch (e) { if (n !== vez) return; h = topo("Falha ao abrir", "") + `<main><p>${esc(e.message)}</p>${btn("ir", "Tentar de novo", `data-v="${t}"`, "pri")}</main>`; }
   if (n !== vez) return;
-  if (t === "inicio" && tela === t && h === inicioNaTela && $(".semana")) { if (foco) scrollTo({ top: 0, behavior: calmo() ? "auto" : "smooth" }); pintarTrilha(); return; }
+  if (t === "inicio" && tela === t && h === inicioNaTela && $(".rota")) { if (foco) scrollTo({ top: 0, behavior: calmo() ? "auto" : "smooth" }); pintarTrilha(); return; }
   inicioNaTela = t === "inicio" ? h : "";
   mapa?.fechar(); mapa = null;
   if (tela !== t) dados.busPedida = "";
+  if (tela !== t) { if (aoLado()) fechar(); v.varios = false; marcados.clear(); }
   tela = t;
   registrar(t);
   const nav = est.eu && !est.eu.trocar && !est.termo?.pendente && t !== "escolher" ? NAV[est.eu.papel] : null;
@@ -2758,6 +3058,7 @@ async function push() {
 }
 
 const ACOES = {
+  quadro: async d => { v.turno = d.t; v.traj = d.x; await desenhar(); },
   conta: async d => { await api("POST", "/api/entrar", { cpf: DEMO.cpf(+d.n), senha: DEMO.CHAVE }); await iniciar(); },
   mais: (d, b) => {
     const m = b.nextElementSibling, abrirEste = !m.classList.contains("aberto");
@@ -2785,19 +3086,19 @@ const ACOES = {
   tema: () => { grava("tema", escuro() ? "light" : "dark"); aplicarTema(); },
   rastinicio: async () => {
     const x = $("#rast-viagem").value;
-    if (!x) throw new Error("Escolha a viagem de hoje.");
+    if (!x) throw new Error("Escolha a volta de hoje.");
     dados.rastEscolha = x;
     const [turno, dir] = x.split(".");
     try { await iniciarRastreio({ turno, dir }); dados.rastEscolha = ""; avisar("Rastreamento iniciado. Os alunos já podem ver o ônibus."); }
     catch (e) { if (e.status === 409) { await desenhar(); } throw e; }
   },
   rastretoma: () => retomarRastreio(dados.rast.minha),
-  rastfim: () => confirmar("Encerrar o rastreamento?", "Os alunos deixam de ver o ônibus. A localização é apagada.", "rastfim2", "", "Encerrar"),
+  rastfim: () => confirmar("Encerrar o rastreamento?", "Os alunos deixam de ver o ônibus. A localização é apagada.", "rastfim2", "", "Encerrar", true),
   rastfim2: async () => { fechar(); await encerrarRastreio(tx.viagem?.id || dados.rast.minha?.id); if (tela === "rastreio") await desenhar().catch(() => {}); avisar(tx.fim); },
   busver: d => { dados.busPedida = d.v; return desenhar(); },
   buscentro: () => mapa?.centralizar(),
   busatual: () => mapa?.consultar(),
-  busfim: () => confirmar("Encerrar o rastreamento?", "O celular do motorista para de enviar a localização desta viagem.", "busfim2", "", "Encerrar"),
+  busfim: () => confirmar("Encerrar o rastreamento?", "O celular do motorista para de enviar a localização desta viagem.", "busfim2", "", "Encerrar", true),
   busfim2: async () => { await api("POST", "/api/rastreio/encerrar", { id: dados.bus.viagem.id }); await depois("Rastreamento encerrado."); },
   sair: async d => {
     if (tx.fase === "ativo") throw new Error("Encerre o rastreamento antes de sair.");
@@ -2831,14 +3132,22 @@ const ACOES = {
     if ([dados.ini.hoje, ...dados.ini.proximos].find(x => x.dia === d.dia)?.editavel) programar([d.dia]);
     else avisar(`Não é mais possível alterar o dia ${curta(d.dia)}.`);
   },
-  naovou: async d => { await api("POST", "/api/programar", { dias: [d.dia], op: 3 }); await salvo([d.dia], 3); },
+  naovou: d => {
+    const p = [dados.ini?.hoje, ...dados.ini?.proximos || []].find(x => x?.dia === d.dia);
+    if (p?.estado !== "programado" || p.op === 3) return ACOES.naovou2(d);
+    const quando = d.dia === est.hoje ? "hoje" : d.dia === soma(est.hoje, 1) ? "amanhã" : curta(d.dia);
+    abrir(`<h2 id="folha-titulo">Retirar o nome da lista de ${quando}?</h2>${err}${btn("naovou2", "Sim, não vou", `data-dia="${d.dia}"`, "pri risco")}${btn("fechar", "Cancelar")}`);
+  },
+  naovou2: async d => { await api("POST", "/api/programar", { dias: [d.dia], op: 3 }); await salvo([d.dia], 3); },
   outrodia: () => { fechar(); return desenhar("agenda", true); },
+  mudarate: (d, b) => { b.parentElement.hidden = true; const c = b.parentElement.nextElementSibling; c.hidden = false; c.querySelector("input").focus(); },
   desfazer: async () => { await api("POST", "/api/desfazer", { dias: dados.dias }); await depois("Alteração desfeita."); },
-  encerrar: async d => { await api("POST", "/api/encerrar", { id: +d.id, dia: d.dia }); await depois(`Repetição encerrada a partir de ${curta(d.dia)}.`); },
   pres: async (d, b) => {
     const x = b.getAttribute("aria-pressed") === "true" ? null : d.v === "1";
     await api("POST", "/api/embarque", { dia: dados.dia, dir: d.dir, id: +d.id, embarcou: x });
     b.parentNode.querySelectorAll("button").forEach(o => o.setAttribute("aria-pressed", o === b && x !== null));
+    const [et] = escolhida(dados), l = dados.viagens[et][d.dir], p = l.find(p => p.id === +d.id);
+    if (p) { p.embarcou = x; $("#marcados").textContent = marcados1(l); $("#papel").innerHTML = paraPapel(dados); }
   },
   incluir: async () => {
     const l = dados.incluir = (await api("GET", "/api/admin/pessoas")).filter(p => p.papel === "aluno" && !p.inativo && !(p.valido_ate && p.valido_ate < dados.dia));
@@ -2855,6 +3164,23 @@ const ACOES = {
     <form data-f="renovar" data-id="${p.id}"><label>Nova validade<input type="date" name="ate" min="${est.hoje}" value="${s}"></label><small>Vazio: o cadastro não vence.</small>${err}<button class="pri">Salvar validade</button></form>${btn("fechar", "Cancelar")}`);
   },
   nova: () => formPessoa(),
+  ordenar: d => { v.desc = v.ord === d.c && !v.desc; v.ord = d.c; mostrarLista(); $(`[data-a=ordenar][data-c=${d.c}]`).focus({ preventScroll: true }); },
+  varios: () => { if (aoLado()) fechar(); v.varios = !v.varios; marcados.clear(); mostrarLista(); $(v.varios ? "[data-a=todos]" : "[data-a=varios]")?.focus({ preventScroll: true }); },
+  todos: () => {
+    const l = filtradas().filter(p => p.id !== est.eu.id), tirar = l.every(p => marcados.has(p.id));
+    for (const p of l) tirar ? marcados.delete(p.id) : marcados.add(p.id);
+    mostrarLista(); $("[data-a=todos]")?.focus({ preventScroll: true });
+  },
+  avisarvarios: () => {
+    const l = recebem(), fora = marcados.size - l.length;
+    abrir(`<h2 id="folha-titulo">Avisar ${pl(l.length, "pessoa", "pessoas")}</h2>${nomes(l)}${fora ? `<p class="nota">${pl(fora, "selecionada não recebe", "selecionadas não recebem")} avisos: motorista, administração ou cadastro desativado.</p>` : ""}<br>
+    <form data-f="avisovarios"><label>Título<input name="titulo" maxlength="100" required></label><label>Mensagem<textarea name="texto" rows="5" maxlength="2000" required></textarea></label>${err}<button class="pri">Enviar aviso</button></form>${btn("fechar", "Cancelar")}`);
+  },
+  desativarvarios: () => {
+    const l = ativos();
+    abrir(`<h2 id="folha-titulo">Desativar ${pl(l.length, "pessoa", "pessoas")}?</h2>${nomes(l)}<p>Elas perdem o acesso e as viagens futuras são canceladas. O histórico continua nos relatórios.</p>${err}${btn("desativarvarios2", "Desativar " + pl(l.length, "pessoa", "pessoas"), "", "pri risco")}${btn("fechar", "Cancelar")}`);
+  },
+  desativarvarios2: async () => { const r = await api("POST", "/api/admin/pessoas/desativar", { ids: ativos().map(p => p.id) }); await fimLote(pl(r.desativados, "pessoa desativada", "pessoas desativadas") + "."); },
   pessoa: d => formPessoa(dados.pessoas.find(p => p.id === +d.id)),
   inst: async () => {
     const i = $("#nova-inst"), r = await api("POST", "/api/admin/instituicoes", { nome: i.value }), s = folha.querySelector("[name=instituicao]");
@@ -2866,10 +3192,10 @@ const ACOES = {
   ativo: async d => {
     const p = dados.pessoas.find(p => p.id === +d.id);
     if (d.on) { await api("POST", `/api/admin/pessoas/${p.id}/ativo`, { ativo: true }); return depois(p.nome + " foi reativado."); }
-    confirmar("Desativar " + p.nome + "?", "A pessoa perde o acesso e as viagens futuras são canceladas. O histórico continua nos relatórios.", "desativar2", `data-id="${p.id}"`, "Desativar");
+    confirmar("Desativar " + p.nome + "?", "A pessoa perde o acesso e as viagens futuras são canceladas. O histórico continua nos relatórios.", "desativar2", `data-id="${p.id}"`, "Desativar", true);
   },
   desativar2: async d => { await api("POST", `/api/admin/pessoas/${d.id}/ativo`, { ativo: false }); await depois("Acesso desativado."); },
-  excluir: d => { const p = dados.pessoas.find(p => p.id === +d.id); confirmar("Excluir " + p.nome + "?", "O cadastro, a programação e as presenças serão apagados, inclusive dos relatórios. Não é possível desfazer. Para manter o histórico, use Desativar.", "excluir2", `data-id="${p.id}"`, "Excluir definitivamente"); },
+  excluir: d => { const p = dados.pessoas.find(p => p.id === +d.id); confirmar("Excluir " + p.nome + "?", "O cadastro, a programação e as presenças serão apagados, inclusive dos relatórios. Não é possível desfazer. Para manter o histórico, use Desativar.", "excluir2", `data-id="${p.id}"`, "Excluir definitivamente", true); },
   excluir2: async d => { await api("DELETE", "/api/admin/pessoas/" + d.id); await depois("Pessoa excluída."); },
   editarbloq: d => {
     const b = dados.bloqueios.find(b => b.id === +d.id), h = est.hoje, comecou = b.de < h;
@@ -2895,8 +3221,8 @@ const ACOES = {
   copiar: async () => { $("#copias").innerHTML = linhasCopias(await api("POST", "/api/admin/copias")); avisar("Cópia feita."); },
   restaurar: d => abrir(`<h2 id="folha-titulo">Restaurar a cópia de ${esc(d.q)}?</h2><p>Todos os dados voltam a ser como eram nesse momento. O que foi feito depois se perde: cadastros, programações, presenças, bloqueios e ajustes. Pessoas excluídas depois da cópia voltam a aparecer.</p><br>
     <p>Todos precisam entrar de novo, com o PIN ou a senha que usavam naquele momento. Antes de restaurar, o sistema guarda uma cópia do estado atual, para você poder voltar atrás.</p><br>
-    <form data-f="restaurar" data-n="${esc(d.n)}"><label>Sua senha atual (nesta demonstração: demonstracao)<input name="senha" type="password" autocomplete="current-password" maxlength="200" required></label>${err}<button class="pri">Restaurar esta cópia</button></form>${btn("fechar", "Cancelar")}`),
-  desbloquear: d => { const b = dados.bloqueios.find(b => b.id === +d.id); confirmar("Remover este bloqueio?", `${b.motivo}, ${periodo(b)}. O ônibus volta a rodar nesses dias, o que já estava programado volta a valer e os alunos são avisados.`, "desbloquear2", `data-id="${b.id}"`, "Remover bloqueio"); },
+    <form data-f="restaurar" data-n="${esc(d.n)}"><label>Sua senha atual (nesta demonstração: demonstracao)<input name="senha" type="password" autocomplete="current-password" maxlength="200" required></label>${err}<button class="pri risco">Restaurar esta cópia</button></form>${btn("fechar", "Cancelar")}`),
+  desbloquear: d => { const b = dados.bloqueios.find(b => b.id === +d.id); confirmar("Remover este bloqueio?", `${b.motivo}, ${periodo(b)}. O ônibus volta a rodar nesses dias, o que já estava programado volta a valer e os alunos são avisados.`, "desbloquear2", `data-id="${b.id}"`, "Remover bloqueio", true); },
   desbloquear2: async d => { const r = await api("DELETE", "/api/admin/bloqueios/" + d.id); await depois(`Bloqueio removido. ${pl(r.avisados, "pessoa avisada", "pessoas avisadas")}.`); },
 };
 const FORMS = {
@@ -2919,7 +3245,8 @@ const FORMS = {
   },
   renovar: async f => { await api("POST", `/api/admin/pessoas/${f.dataset.id}/renovar`, { ate: f.ate.value || null }); await depois(f.ate.value ? `Cadastro válido até ${br(f.ate.value)}.` : "Cadastro sem data para vencer."); },
   programar: async f => {
-    const op = +f.op.value, repetir = f.repetir.value, dias = dados.dias, ida = f.ida.value, volta = f.volta.value, ate = f.ate.value;
+    const dias = diasMarcados(f), ida = f.ida.value, volta = f.volta.value, op = ida && volta ? 0 : ida ? 1 : volta ? 2 : 3, repetir = f.repetir.value, ate = f.ate.value;
+    if (!dias.length) throw new Error("Escolha pelo menos um dia.");
     await api("POST", "/api/programar", { dias, op, ida, volta, repetir, ate });
     await salvo(dias, op, ida, volta, repetir === "nao" ? "" : ate);
   },
@@ -2945,6 +3272,7 @@ const FORMS = {
     const r = await api("PUT", "/api/admin/bloqueios/" + f.dataset.id, { de: f.de.value, ate: f.ate.value, motivo: f.motivo.value });
     await depois(`Bloqueio alterado. ${r.avisados ? pl(r.avisados, "pessoa avisada", "pessoas avisadas") + "." : ""}`);
   },
+  avisovarios: async f => { const r = await api("POST", "/api/admin/comunicados", { ids: recebem().map(p => p.id), titulo: f.titulo.value, texto: f.texto.value }); await fimLote(`Aviso enviado para ${pl(r.enviados, "pessoa", "pessoas")}.`); },
   comunicado: async f => { const r = await api("POST", "/api/admin/comunicados", { dest: f.dest.value, titulo: f.titulo.value, texto: f.texto.value }); await depois(`Comunicado publicado para ${pl(r.enviados, "pessoa", "pessoas")}.`); },
   config: async f => {
     const c = { prazos: {}, responsavel: f.responsavel.value, contato: f.contato.value, retencaoMeses: +f.retencao.value, toleranciaRastreio: +f.tolerancia.value, termo: f.termo.value };
@@ -2976,12 +3304,17 @@ async function executar(fn, el, alvo) {
 }
 document.addEventListener("click", e => {
   const b = e.target.closest("[data-a]"), s = e.target.closest(".viagem>summary");
+  // Com o cadastro ao lado: tocar em outra pessoa troca, tocar em um espaço vazio fecha, e nada digitado se perde.
+  if (aoLado() && !folha.contains(e.target)) {
+    if (mexido()) { if (b && b.dataset.a !== "tema") { e.preventDefault(); return avisar("Salve ou feche o cadastro aberto antes de continuar."); } }
+    else if (!b && !e.target.closest("a,button,input,select,label,summary")) fechar();
+  }
   if (s && !calmo()) { if (s.parentElement.open) { e.preventDefault(); dobrar(s.parentElement); } else requestAnimationFrame(() => desdobrar(s.parentElement)); }
   if (b?.dataset.a !== "mais") fecharMenu();
   if (b && !folha.contains(b)) lembrarOrigem(b);
   if (b) { $("#msg").hidden = true; executar(() => ACOES[b.dataset.a](b.dataset, b), b, folha.contains(b) ? folha.querySelector(".erro") : null); }
 });
-document.addEventListener("keydown", e => { if (e.key === "Escape") fecharMenu(true); });
+document.addEventListener("keydown", e => { if (e.key !== "Escape") return; if ($(".menu.aberto")) fecharMenu(true); else if (aoLado()) fechar(); });
 document.addEventListener("submit", e => { e.preventDefault(); const f = e.target; executar(() => FORMS[f.dataset.f](f), f, f.querySelector(".erro")); });
 const cpf = t => t.replace(/\D/g, "").slice(0, 11).replace(/(\d{3})(?=\d)/, "$1.").replace(/(\d{3}\.\d{3})(?=\d)/, "$1.").replace(/(\.\d{3}\.\d{3})(?=\d)/, "$1-");
 const tel = t => t.replace(/\D/g, "").slice(0, 11).replace(/^(\d{2})(?=\d)/, "($1) ").replace(/(\d)(?=\d{4}$)/, "$1-");
@@ -2991,14 +3324,15 @@ document.addEventListener("input", e => {
   if ("cpf" in t.dataset) t.value = cpf(t.value);
   if ("tel" in t.dataset) t.value = tel(t.value);
   if ("num" in t.dataset) t.value = t.value.replace(/\D/g, "");
-  if (t.id === "busca") { v.busca = t.value; $("#lista").innerHTML = listaPessoas(); }
+  if (t.id === "busca") { v.busca = t.value; mostrarLista(); }
 });
 document.addEventListener("change", e => {
   const t = e.target;
   if (t.type === "date" && t.value && t.value < "2020") return; // ano ainda sendo digitado
   if (t.id === "nomes") { v.nomes = t.checked; desenhar(); }
   if (t.dataset.v && t.value) { v[t.dataset.v] = t.value; desenhar(); }
-  if (t.dataset.l || ["inativos", "renovar"].includes(t.id)) { t.id ? v[t.id] = t.checked : v[t.dataset.l] = t.value; $("#lista").innerHTML = listaPessoas(); }
+  if (t.dataset.l || ["inativos", "renovar"].includes(t.id)) { t.id ? v[t.id] = t.checked : v[t.dataset.l] = t.value; mostrarLista(); }
+  if (t.dataset.marca) { t.checked ? marcados.add(+t.dataset.marca) : marcados.delete(+t.dataset.marca); pintarLote(); }
   if ("ativo" in t.dataset) $("#fer-datas").hidden = t.value === "0";
   // Data única: a final acompanha a inicial quando ficaria antes dela.
   if (t.name === "de" && t.form?.dataset.f === "feriado" && (t.form.ate.value < t.value || t.defaultValue === t.form.ate.defaultValue)) t.form.ate.value = t.value;

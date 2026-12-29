@@ -1,4 +1,4 @@
-// Rastreamento do ônibus: a viagem é o turno mais o trajeto (ida ou volta) de um dia.
+// Rastreamento do ônibus, usado só nas voltas: a viagem é a volta de um turno em um dia.
 // Só a última posição existe, e só enquanto a viagem está ativa.
 import { Buffer } from "node:buffer";
 
@@ -23,7 +23,7 @@ export async function criarPasse(realtime, canal, agora) {
 }
 
 export function rastreio({ con, R, relogio, agora, hoje, exigir, registrar, notificar, empurrar, contexto, movimentoDia, ativoEm, config, sinais, realtime }) {
-  const { q, um } = con, { TURNOS, DIRECOES } = R, iso = ms => new Date(ms).toISOString();
+  const { q, um } = con, { TURNOS } = R, iso = ms => new Date(ms).toISOString();
   const sinal = v => { sinais.push({ canal: topico(v), dados: publica(v) }); return publica(v); };
   const nome = v => `${v.dir}, ${v.turno}`;
 
@@ -51,11 +51,12 @@ export function rastreio({ con, R, relogio, agora, hoje, exigir, registrar, noti
       const h = hoje(), d = await movimentoDia(h), ativas = await q(`SELECT ${CAMPOS} FROM rastreamento_viagens WHERE status='ativa'`);
       const m = ativas.find(v => v.motorista_id === c.eu.id);
       return { agora: relogio(), hoje: h, motivo: d.motivo, minha: m ? publica(m) : null,
-        viagens: d.motivo ? [] : TURNOS.flatMap(turno => DIRECOES.map(dir => ({ turno, dir, alunos: d.viagens[turno][dir].length, ocupada: ativas.some(v => v.dia === h && v.turno === turno && v.dir === dir && v.motorista_id !== c.eu.id) }))) };
+        viagens: d.motivo ? [] : TURNOS.map(turno => ({ turno, dir: "volta", alunos: d.viagens[turno].volta.length, ocupada: ativas.some(v => v.dia === h && v.turno === turno && v.dir === "volta" && v.motorista_id !== c.eu.id) })) };
     }],
     ["POST", "/api/rastreio/iniciar", "motorista", async c => {
       const { turno, dir } = c.b, h = hoje(), t = iso(relogio());
-      exigir(TURNOS.includes(turno) && DIRECOES.includes(dir), "Escolha a viagem.");
+      exigir(TURNOS.includes(turno), "Escolha a volta.");
+      exigir(dir === "volta", "O rastreamento funciona só nas voltas.");
       const p = posicao(c.b.pos), { motivo, viagens } = await movimentoDia(h);
       exigir(!motivo, `Hoje não há transporte: ${motivo}.`, 409);
       // Os índices únicos do banco garantem o mesmo, inclusive em pedidos simultâneos.
@@ -69,7 +70,7 @@ export function rastreio({ con, R, relogio, agora, hoje, exigir, registrar, noti
       await q("UPDATE sessoes SET expira=GREATEST(expira,?) WHERE token=?", relogio() + 6 * 36e5, c.token);
       await registrar(c.eu.id, "Iniciou o rastreamento", null, nome(v));
       // Só quem está na lista desta viagem. A chave impede um segundo aviso se o motorista encerrar e iniciar de novo.
-      empurrar(await notificar(viagens[turno][dir].map(x => x.id), "Seu ônibus saiu", `A ${dir} do turno ${turno} começou às ${agora().slice(11, 16)}. Acompanhe no mapa.`, `saiu-${h}-${turno}-${dir}`));
+      empurrar(await notificar(viagens[turno][dir].map(x => x.id), "Seu ônibus saiu", `A volta da ${turno.toLowerCase()} começou às ${agora().slice(11, 16)}. Acompanhe no mapa.`, `saiu-${h}-${turno}-${dir}`));
       return sinal(v);
     }],
     ["POST", "/api/rastreio/posicao", "motorista", async c => {
@@ -94,7 +95,7 @@ export function rastreio({ con, R, relogio, agora, hoje, exigir, registrar, noti
       const h = hoje(), adm = c.eu.papel === "admin", ctx = await contexto(R.somaDias(h, -1), h, c.eu.id), motivo = R.semTransporte(h, ctx.bloqueios, ctx.ajustes);
       const doDia = await q(`SELECT ${CAMPOS} FROM rastreamento_viagens WHERE dia=? OR status='ativa' ORDER BY iniciada_em DESC`, h);
       const ultima = x => doDia.find(v => topico(v) === topico(x)), chave = x => `${x.dia}.${x.turno}.${x.dir}`, pedida = c.url.searchParams.get("viagem");
-      const doAluno = dia => { const r = ativoEm(c.eu, dia) ? R.resolver(c.eu.id, dia, ctx) : {}; return DIRECOES.filter(d => r[d]).map(dir => ({ dia, turno: r[dir], dir })); };
+      const doAluno = dia => { const r = ativoEm(c.eu, dia) ? R.resolver(c.eu.id, dia, ctx) : {}; return r.volta ? [{ dia, turno: r.volta, dir: "volta" }] : []; };
       const viagens = adm ? doDia.filter(v => v.status === "ativa").map(({ dia, turno, dir }) => ({ dia, turno, dir }))
         // A volta da noite pode passar da meia-noite: a viagem de ontem continua visível enquanto estiver ativa.
         : [...doAluno(R.somaDias(h, -1)).filter(x => ultima(x)?.status === "ativa"), ...doAluno(h)];

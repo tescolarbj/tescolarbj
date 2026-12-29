@@ -53,7 +53,7 @@ Nunca escreva esses valores nos arquivos nem envie por mensagem.
 
 ## Rastreamento do ônibus
 
-**Como funciona.** O motorista escolhe a viagem de hoje (turno e ida ou volta) e toca em **Iniciar rastreamento**. O celular envia a posição na hora e depois a cada 30 segundos. Quem está na lista daquela viagem recebe a notificação **Seu ônibus saiu** (uma por viagem) e vê o ônibus em **Ônibus**; a administração vê em **Viagens > Ver no mapa** e pode encerrar.
+**Como funciona.** O rastreamento funciona só nas voltas. O motorista escolhe a volta de hoje (Manhã, Tarde ou Noite) e toca em **Iniciar rastreamento**. O celular envia a posição na hora e depois a cada 30 segundos. Quem está na lista daquela viagem recebe a notificação **Seu ônibus saiu** (uma por viagem) e vê o ônibus em **Ônibus**; a administração vê em **Viagens > Ver no mapa** e pode encerrar.
 
 | Parte | Onde está |
 |---|---|
@@ -79,7 +79,7 @@ Nunca escreva esses valores nos arquivos nem envie por mensagem.
 - Os mapas vêm dos servidores gratuitos do OpenStreetMap, que não garantem disponibilidade e podem bloquear uso pesado.
 
 ### Teste com dois celulares (obrigatório antes de usar)
-1. Cadastre um motorista e um aluno de teste, e programe o aluno para uma viagem de hoje.
+1. Cadastre um motorista e um aluno de teste, e programe o aluno para uma volta de hoje.
 2. **Motorista:** inicie, permita a localização e confira **GPS ATIVO** e o horário da última transmissão, que deve mudar a cada 30 segundos.
 3. **Aluno:** abra **Ônibus**. O marcador deve aparecer e andar sem tocar em nada. Mexa no mapa e teste o **botão redondo** que centraliza no ônibus.
 4. Deixe o motorista em modo avião por 1 minuto e depois por mais de 2: confira os dois avisos no aluno. Religue e veja se volta sozinho.
@@ -110,6 +110,8 @@ Se o ônibus só aparecer ao tocar em **Atualizar agora**, falta o segredo `CHAV
 - O servidor só responde às telas publicadas no seu endereço.
 
 ## Para quem for mexer no código
+
+A letra das telas é a Overpass (licença SIL OFL 1.1, em `overpass-LICENCA.txt`) e fica junto dos arquivos: nada é buscado em outro site.
 
 `npm install` e `npm test` rodam os testes em um PostgreSQL de verdade, na memória (PGlite). Não envie a pasta `node_modules` ao GitHub.
 Mudanças no banco entram como um arquivo novo em `supabase/migrations`; não altere os que já foram publicados.

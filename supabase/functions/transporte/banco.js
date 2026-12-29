@@ -1,8 +1,8 @@
 // Acesso ao PostgreSQL. O sistema escreve os comandos com "?" e sem o nome do esquema; aqui eles são completados.
 const PRAZOS = {
-  Matutino: { ida: { hora: "18:00", vespera: true }, volta: { hora: "18:00", vespera: true } },
-  Vespertino: { ida: { hora: "10:00", vespera: false }, volta: { hora: "10:00", vespera: false } },
-  Noturno: { ida: { hora: "14:00", vespera: false }, volta: { hora: "14:00", vespera: false } },
+  Manhã: { ida: { hora: "18:00", vespera: true }, volta: { hora: "18:00", vespera: true } },
+  Tarde: { ida: { hora: "10:00", vespera: false }, volta: { hora: "10:00", vespera: false } },
+  Noite: { ida: { hora: "14:00", vespera: false }, volta: { hora: "14:00", vespera: false } },
 };
 export const CONFIG_PADRAO = {
   prazos: PRAZOS,
@@ -19,7 +19,7 @@ export const MODELO_TERMO = `Ao usar o transporte escolar do município, declaro
 4. Vou chegar no horário, usar o cinto de segurança e seguir as orientações do motorista.
 5. Vou respeitar os colegas e o motorista e cuidar do ônibus.
 6. Sou responsável pelos meus objetos pessoais.
-7. Sei que o cadastro tem validade e que a renovação é feita presencialmente, na administração.`;
+7. Sei que o cadastro tem validade e que a renovação é feita presencialmente, na Sec. de Educação.`;
 
 const TABELAS = "usuarios termos sessoes tentativas excecoes repeticoes bloqueios feriados presencas comunicados notificacoes inscricoes instituicoes config auditoria copias rastreamento_viagens".split(" ");
 const COM_ESQUEMA = new RegExp(`\\b(FROM|JOIN|INTO|UPDATE)\\s+(${TABELAS.join("|")})\\b`, "g");
@@ -72,6 +72,8 @@ export function gerirCopias(con) {
         if (t === "config") await con.q("DELETE FROM config WHERE chave='geral'");
         await con.q(`INSERT INTO ${t} OVERRIDING SYSTEM VALUE SELECT * FROM json_populate_recordset(NULL::transporte.${t}, (SELECT dados::json->'${t}' FROM copias WHERE id=?)) ON CONFLICT DO NOTHING`, c.id);
       }
+      // Uma cópia anterior a dezembro de 2026 ainda traz os turnos com os nomes antigos.
+      await con.q("SELECT transporte.converter_turnos()");
       // Os aparelhos com notificação ativada continuam ligados à mesma pessoa.
       for (const a of aparelhos) await con.q("INSERT INTO inscricoes(endpoint,usuario) SELECT ?::text, id FROM usuarios WHERE id=? AND cpf=? ON CONFLICT DO NOTHING", a.endpoint, a.id, a.cpf);
       return true;
