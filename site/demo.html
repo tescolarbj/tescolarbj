@@ -160,7 +160,6 @@ details.bx>summary{cursor:pointer}
 .amarelo{background:var(--am);color:#14263a;font-weight:700}
 .capa .pref{display:none}.pref{text-align:center;padding:12px 16px}.pref img{display:inline-block;background:#fff;border-radius:12px;padding:7px;width:74px;height:78px;object-fit:contain}
 .convite{border:1.5px solid var(--azt);margin-bottom:20px}.convite .lado{margin:12px 0 0}.convite .lado>*{flex:0 1 auto;white-space:nowrap}.convite .lado .pri{padding:13px 18px}
-@media(max-width:599px){.gente .ln:has([data-a=renovar]){flex-wrap:wrap;gap:0 10px}.gente .ln:has([data-a=renovar])>span{flex:1 1 100%}.gente .ln:has([data-a=renovar])>.acs{margin-left:-6px}}
 .validade{border-left:5px solid var(--am)}.validade.venceu{border-left-color:var(--er)}
 .prazo{display:block;margin-top:2px;color:var(--pend-t)}.prazo.venceu{color:var(--er)}
 #so-aluno>.sec{display:block;margin-bottom:8px}
@@ -200,7 +199,7 @@ nav button{position:relative;flex:1 1 0;min-width:0;min-height:54px;padding:5px 
 nav svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 nav [aria-current]{color:#fff;font-weight:600}
 .desliza{position:absolute;inset:0;border-radius:inherit;background:var(--az);z-index:-1}
-@media(prefers-reduced-motion:no-preference){nav button{transition:color .25s}}
+@media(prefers-reduced-motion:no-preference){nav button{transition:color .12s .05s}}
 .selo{position:absolute;top:3px;left:calc(50% + 6px);min-width:18px;height:18px;padding:0 5px;border-radius:9px;background:var(--am);color:#14263a;font:700 11px/18px system-ui,sans-serif;text-align:center}
 dialog{border:0;background:var(--sf);color:var(--tx);width:100%;max-width:430px;margin:auto auto 0;padding:20px 18px calc(18px + env(safe-area-inset-bottom,0px));border-radius:24px 24px 0 0;max-height:90dvh;overflow:auto}
 dialog h2{margin-top:0}
@@ -348,8 +347,27 @@ input[aria-invalid=true]{border-color:var(--er);box-shadow:0 0 0 1px var(--er)}
   .abas{flex-wrap:wrap}.abas button{flex:1 1 auto;padding:0 8px}
   header:has(.sair){padding-right:122px}header:has(.sair) h1,header:has(.sair) p{white-space:normal;overflow-wrap:anywhere}header:has(.sair) h1{font-size:15px}
 }
-@media(max-width:299px){nav button{font-size:9px}#bus-info .q{display:none!important}#bus-info .cab>div{flex:1 1 6em}.cal-adm>small{font-size:10px}.gente .ln{flex-wrap:wrap;gap:0 10px}.gente .ln>span{flex:1 1 100%}.gente .ln>.acs{display:flex;flex-wrap:wrap;flex:0 1 auto;min-width:0;max-width:100%}}
+@media(max-width:299px){nav button{font-size:9px}#bus-info .q{display:none!important}#bus-info .cab>div{flex:1 1 6em}.cal-adm>small{font-size:10px}.gente .ln:has([data-a=renovar]){flex-wrap:wrap;gap:0 10px}.gente .ln:has([data-a=renovar])>span{flex:1 1 100%}.gente .ln>.acs{display:flex;flex-wrap:wrap;flex:0 1 auto;min-width:0;max-width:100%}}
 #mapa .leaflet-bar a{width:44px;height:44px;line-height:44px;font-size:22px}#mapa .leaflet-top.leaflet-left{top:18px}
+
+/* Três pontinhos na lista de pessoas: no celular, as opções ficam em um menu; no computador, à vista. */
+.mais{display:none}.menu{display:contents}.gente [data-a=pessoa]{cursor:pointer}
+@media(max-width:899px){
+  .gente .acs{position:relative;align-items:center}.gente .ln>span{flex:1}
+  .mais{display:grid;place-items:center;width:44px;height:44px;margin-right:-10px;border-radius:50%;color:var(--mu)}.mais svg{width:22px;height:22px;fill:currentColor}
+  .mais[aria-expanded=true]{background:var(--par-f);color:var(--azt)}
+  .menu{display:none}
+  .menu:is(.aberto,.saindo){display:block;position:absolute;right:-6px;top:calc(100% + 4px);z-index:3;min-width:180px;padding:6px;background:var(--sf);border:1px solid var(--ln);border-radius:16px;box-shadow:0 10px 30px #0b1f3340}
+  .menu.saindo:not(.aberto){pointer-events:none}
+  .menu.acima{top:auto;bottom:calc(100% + 4px)}
+  .menu button{display:flex;align-items:center;gap:12px;width:100%;min-height:46px;padding:8px 12px;border-radius:11px;text-align:left}
+  .menu button:hover{background:var(--par-f)}
+  .menu button:before{content:"";flex:none;width:10px;height:10px;border-radius:50%;background:var(--am)}.menu button:last-child:before{background:var(--azt)}
+}
+@media(prefers-reduced-motion:no-preference){.viagem summary:after{transition:transform .2s,top .2s}}.viagem.dobrando summary:after{transform:rotate(45deg);top:19px}
+/* Cópia da folha que encolhe ao fechar. */
+dialog.copia{position:fixed;inset:0;z-index:7;pointer-events:none;overflow:hidden}.copia-fundo{position:fixed;inset:0;z-index:6;background:#0008;pointer-events:none}
+@media print{.copia,.copia-fundo{display:none}}
 
 .conta svg{width:26px;height:26px;flex:none;fill:none;stroke:var(--azt);stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}.conta small{display:block;font-weight:400;color:var(--mu)}
 .entrada .nota.esq{text-align:left;margin:4px 0 12px}.entrada details{margin-top:16px}.entrada details form{margin-top:12px}
@@ -2108,8 +2126,74 @@ const btn = (a, t, d = "", c = "sec") => `<button type="button" class="${c}" dat
 const onibusMarca = '<svg class="onibus-marca" viewBox="80 60 352 384" aria-hidden="true"><path fill="currentColor" d="M148 366H178A22 22 0 0 1 200 388V416A22 22 0 0 1 178 438H148A22 22 0 0 1 126 416V388A22 22 0 0 1 148 366ZM334 366H364A22 22 0 0 1 386 388V416A22 22 0 0 1 364 438H334A22 22 0 0 1 312 416V388A22 22 0 0 1 334 366Z"/><path d="M166 66H346A86 86 0 0 1 432 152V316A86 86 0 0 1 346 402H166A86 86 0 0 1 80 316V152A86 86 0 0 1 166 66Z" fill="#f0b41c"/><path d="M158 130H354A28 28 0 0 1 382 158V206A28 28 0 0 1 354 234H290V330A22 22 0 0 1 268 352H244A22 22 0 0 1 222 330V234H158A28 28 0 0 1 130 206V158A28 28 0 0 1 158 130Z" fill="#0b477d"/><path d="M135 310A29 29 0 1 0 193 310A29 29 0 1 0 135 310ZM319 310A29 29 0 1 0 377 310A29 29 0 1 0 319 310Z" fill="#fff"/></svg>';
 const vazio = (t, s) => `<div class="bx vazio"><svg viewBox="0 0 640 470" aria-hidden="true"><path class="via" d="M20 448H620"/><g transform="translate(64 0)"><path class="roda" d="M148 366H178A22 22 0 0 1 200 388V416A22 22 0 0 1 178 438H148A22 22 0 0 1 126 416V388A22 22 0 0 1 148 366ZM334 366H364A22 22 0 0 1 386 388V416A22 22 0 0 1 364 438H334A22 22 0 0 1 312 416V388A22 22 0 0 1 334 366Z"/><path d="M166 66H346A86 86 0 0 1 432 152V316A86 86 0 0 1 346 402H166A86 86 0 0 1 80 316V152A86 86 0 0 1 166 66Z" fill="#f0b41c"/><path d="M158 130H354A28 28 0 0 1 382 158V206A28 28 0 0 1 354 234H290V330A22 22 0 0 1 268 352H244A22 22 0 0 1 222 330V234H158A28 28 0 0 1 130 206V158A28 28 0 0 1 158 130Z" fill="#0b477d"/><path d="M135 310A29 29 0 1 0 193 310A29 29 0 1 0 135 310ZM319 310A29 29 0 1 0 377 310A29 29 0 1 0 319 310Z" fill="#fff"/></g></svg><b>${t}</b><small>${s}</small></div>`;
 const err = '<p class="erro" role="alert"></p>';
-const abrir = h => { folha.innerHTML = h; if (!folha.open) folha.showModal(); folha.scrollTop = 0; };
-const fechar = () => { if (folha.open) folha.close(); };
+// Movimentos curtos, só quando o aparelho permite animações.
+const calmo = () => matchMedia("(prefers-reduced-motion:reduce)").matches;
+let origem = null, partida = null, despedida = false; // origem: botão tocado por último, de onde a folha nasce; partida: para onde ela volta ao fechar
+const abrir = h => { const nova = !folha.open; folha.innerHTML = h; if (nova) folha.showModal(); folha.scrollTop = 0; if (nova) nascer(); };
+const ate = (e, o) => { const p = e.getBoundingClientRect(); return `translate(${(o.left + o.width / 2 - p.left - p.width / 2) * .06}px,${(o.top + o.height / 2 - p.top - p.height / 2) * .06}px) scale(.95)`; };
+// A folha fecha na hora; quem encolhe de volta para o botão é uma cópia sem função, que some em seguida.
+function despedir(rolagem) {
+  if (calmo()) return;
+  const f = folha.cloneNode(true), fundo = document.createElement("div"), t = { duration: 120, easing: "ease-out", fill: "forwards" };
+  for (const x of [f, ...f.querySelectorAll("[id]")]) x.removeAttribute("id");
+  f.className = "copia"; f.inert = true; f.setAttribute("aria-hidden", "true"); f.setAttribute("open", ""); fundo.className = "copia-fundo";
+  document.body.append(fundo, f); f.scrollTop = rolagem;
+  fundo.animate([{ opacity: 1 }, { opacity: 0 }], t);
+  f.animate([{ transform: "none", filter: "blur(0)", opacity: 1 }, { filter: "blur(5px)", transform: partida ? ate(f, partida) : "translateY(16px)", opacity: 0 }], t).finished.catch(() => {}).then(() => { f.remove(); fundo.remove(); });
+}
+function nascer() {
+  const o = origem; origem = partida = null;
+  if (!o?.width || performance.now() - o.em > 1500) return;
+  partida = o;
+  if (calmo()) return;
+  const de = ate(folha, o), t = { duration: 170, easing: "cubic-bezier(.2,.8,.2,1)" };
+  folha.animate([{ transform: de, filter: "blur(5px)", opacity: 0 }, { transform: "none", filter: "blur(0)", opacity: 1 }], t);
+  folha.animate([{ opacity: 0 }, { opacity: 1 }], { ...t, pseudoElement: "::backdrop" });
+}
+function lembrarOrigem(b) {
+  const mais = b.closest(".menu")?.previousElementSibling, e = mais?.offsetWidth ? mais : b, r = e.getBoundingClientRect();
+  origem = { left: r.left, top: r.top, width: r.width, height: r.height, em: performance.now() };
+}
+// As linhas da lista se desdobram uma a uma, empurrando as seguintes.
+function desdobrar(d) {
+  [...d.children].slice(1).map(x => [x, x.offsetHeight]).forEach(([x, h], i) => x.animate(
+    [{ transform: "perspective(600px) rotateX(-35deg)", transformOrigin: "top", filter: "blur(3px)", opacity: 0, marginBottom: -h + "px" }, { transform: "none", transformOrigin: "top", filter: "blur(0)", opacity: 1, marginBottom: 0 }],
+    { duration: 150, delay: Math.min(i, 6) * 9, easing: "ease-out", fill: "backwards" }));
+}
+function dobrar(d) {
+  if (d.classList.contains("dobrando")) return;
+  d.classList.add("dobrando");
+  const l = [...d.children].slice(1).map(x => [x, x.offsetHeight]), fim = Math.min(l.length - 1, 6);
+  const a = l.map(([x, h], i) => x.animate(
+    [{ transform: "none", transformOrigin: "top", filter: "blur(0)", opacity: 1, marginBottom: 0 }, { transform: "perspective(600px) rotateX(-35deg)", transformOrigin: "top", filter: "blur(3px)", opacity: 0, marginBottom: -h + "px" }],
+    { duration: 110, delay: (fim - Math.min(i, 6)) * 5, easing: "ease-out", fill: "both" }));
+  Promise.allSettled(a.map(x => x.finished)).then(() => { d.open = false; d.classList.remove("dobrando"); a.forEach(x => x.cancel()); });
+}
+// Os pontinhos saem do botão e viram os marcadores das opções; ao fechar, fazem o caminho de volta.
+function moverMenu(m, volta) {
+  const c = m.previousElementSibling.getBoundingClientRect(), t = { duration: volta ? 100 : 150, easing: "cubic-bezier(.2,.8,.2,1)", direction: volta ? "reverse" : "normal", fill: "both" }, a = [];
+  for (const x of m.children) { const r = x.getBoundingClientRect(); a.push(x.animate([{ transform: `translate(${c.left + c.width / 2 - r.left - 17}px,${c.top + c.height / 2 - r.top - r.height / 2}px)` }, { transform: "none" }], { ...t, pseudoElement: "::before" })); }
+  a.push(m.animate([{ opacity: 0, filter: "blur(4px)" }, { opacity: 1, filter: "blur(0)" }], t));
+  return Promise.allSettled(a.map(x => x.finished)).then(() => a.forEach(x => x.cancel()));
+}
+// Menu dos três pontinhos: um aberto por vez.
+function fecharMenu(focar) {
+  const m = $(".menu.aberto");
+  if (!m) return;
+  m.classList.remove("aberto");
+  if (calmo()) m.classList.remove("acima");
+  else { m.classList.add("saindo"); moverMenu(m, true).then(() => { m.classList.remove("saindo"); if (!m.classList.contains("aberto")) m.classList.remove("acima"); }); }
+  m.previousElementSibling.setAttribute("aria-expanded", "false");
+  if (focar) m.previousElementSibling.focus();
+}
+const fechar = () => { if (!folha.open) return; const r = folha.scrollTop; despedida = true; folha.close(); despedir(r); };
+folha.addEventListener("cancel", e => { e.preventDefault(); fechar(); }); // tecla Esc
+folha.addEventListener("close", () => { if (!despedida && !folha.open) despedir(0); despedida = false; }); // fechada pelo próprio aparelho
+// Tocar fora fecha. O toque precisa começar e terminar fora, e a senha que só aparece uma vez não se perde assim.
+const fora = e => { const r = folha.getBoundingClientRect(); return e.target === folha && (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom); };
+let comecouFora = false;
+folha.addEventListener("pointerdown", e => { comecouFora = fora(e); });
+folha.addEventListener("click", e => { if (comecouFora && fora(e) && !folha.querySelector(".pin")) executar(() => fechar(), folha); comecouFora = false; });
 
 const semViagem = d => ["sem-transporte", "vencido"].includes(d.estado);
 // Validade do cadastro: "" sem data próxima, "vence" nos últimos 30 dias, "venceu" depois dela.
@@ -2344,13 +2428,20 @@ const SITUACAO = {
   nenhuma: ["", "Sem ônibus", "Não existe ônibus em circulação no momento."],
 };
 // Início do aluno: enquanto o motorista transmite uma viagem dele, mostra em que etapa ela está.
-async function pintarTrilha() {
-  const h = dados.ini?.hoje, temViagem = !!(h?.ida || h?.volta) || (est.agora || "").slice(11, 13) < "06"; // a volta da noite pode passar da meia-noite
-  if (!$("#trilha") || !temViagem) return;
-  const d = await api("GET", "/api/onibus").catch(() => null), e = $("#trilha"), x = d?.viagens.find(y => y.ativa && y.chave === d.escolhida);
-  if (!e || !d) return;
-  e.innerHTML = !x ? "" : `<h2>Agora</h2><section class="bx trilha"><div class="cab"><div><h3>Seu ônibus está a caminho</h3><small>${nomeViagem(x)}</small></div>${d.viagem && d.agora - d.viagem.em < 120000 ? '<span class="tag ok">Ao vivo</span>' : '<span class="tag">Sem sinal recente</span>'}</div>
+// O último desenho fica guardado: o cartão já vem junto com a tela, em vez de aparecer depois e empurrar o resto.
+async function buscarTrilha() {
+  const meus = dados, h = meus.ini?.hoje, temViagem = !!(h?.ida || h?.volta) || (est.agora || "").slice(11, 13) < "06"; // a volta da noite pode passar da meia-noite
+  if (!temViagem) { meus.trilha = ""; return; }
+  const d = await api("GET", "/api/onibus").catch(() => null), x = d?.viagens.find(y => y.ativa && y.chave === d.escolhida);
+  if (!d) return;
+  meus.trilha = !x ? "" : `<h2>Agora</h2><section class="bx trilha"><div class="cab"><div><h3>Seu ônibus está a caminho</h3><small>${nomeViagem(x)}</small></div>${d.viagem && d.agora - d.viagem.em < 120000 ? '<span class="tag ok">Ao vivo</span>' : '<span class="tag">Sem sinal recente</span>'}</div>
     <div class="trilho" aria-hidden="true"><span class="ponto feita">${svg(CERTO)}</span><u class="feita"></u>${onibusMarca}<u></u><span class="ponto"></span></div><div class="etapas"><span>Programada</span><b>A caminho</b><span>Encerrada</span></div>${btn("ir", "Ver no mapa", 'data-v="onibus"', "pri")}</section>`;
+}
+async function pintarTrilha() {
+  if (!$("#trilha")) return;
+  await buscarTrilha();
+  const e = $("#trilha"), h = dados.trilha || "";
+  if (e && e.dataset.h !== h) { e.dataset.h = h; e.innerHTML = h; }
 }
 function ligarMapa() {
   const info = $("#bus-info"), caixa = $("#mapa");
@@ -2418,13 +2509,16 @@ const TELAS = {
   inicio: async () => {
     const d = dados.ini = await api("GET", "/api/inicio"), p = d.proximos.find(x => !semViagem(x)), e = est.eu;
     est.agora = d.agora;
+    const nova = dados.trilha === undefined;
+    if (nova) await Promise.race([buscarTrilha(), new Promise(r => setTimeout(r, 1500))]); // internet lenta não segura a tela
+    dados.trilhaNova = nova && dados.trilha !== undefined;
     const amanha = p?.dia === soma(d.hoje.dia, 1), nome = p && (amanha ? "amanhã" : "em " + curta(p.dia));
     const ate = l => l > est.agora ? "Prazo: " + quando(l) : "Prazo encerrado";
     const trecho = (t, turno, vazio, l) => `<div class="${turno ? "vai" : vazio === "A confirmar" ? "conf" : "fica"}"><small>${t}</small><b>${turno || vazio}</b><small>${ate(l)}</small></div>`;
     const linha = x => `<div class="dia"><div class="data" role="img" aria-label="${longa(x.dia)}"><small>${S[dt(x.dia).getUTCDay()].slice(0, 3)}</small><b>${curta(x.dia)}</b></div>
       <div class="info">${etiqueta(x)}${x.motivo || turnos(x) ? `<small>${esc(x.motivo || (x.ida && x.volta ? x.ida + " → " + x.volta : turnos(x)))}</small>` : ""}</div>
       ${x.editavel ? btn("dia", x.estado === "nao-informado" ? "Programar" : "Alterar", `data-dia="${x.dia}" aria-label="Alterar ${longa(x.dia)}"`) : ""}</div>`;
-    return topo("Olá, " + e.nome.split(" ")[0], `${e.categoria} · ${e.instituicao}`) + `<main>${cartaoValidade(d.valido_ate)}${cartaoPush(true)}<div id="trilha"></div>${semana(d)}<div class="cols"><div><h2>Próxima viagem</h2>
+    return topo("Olá, " + e.nome.split(" ")[0], `${e.categoria} · ${e.instituicao}`) + `<main>${cartaoValidade(d.valido_ate)}${cartaoPush(true)}<div id="trilha" data-h="${esc(dados.trilha || "")}">${dados.trilha || ""}</div>${semana(d)}<div class="cols"><div><h2>Próxima viagem</h2>
     ${p ? `<section class="hero"><div class="cab"><div><h3>${longa(p.dia)}</h3>${amanha ? "<p>Amanhã</p>" : ""}</div>${etiqueta(p)}</div>
     ${p.estado === "programado" ? `<div class="trechos">${trecho("Ida", p.ida, "Não vou", p.prazoIda)}${trecho("Volta", p.volta, p.op === 4 ? "A confirmar" : p.op === 3 ? "Não vou" : "Não volto", p.prazoVolta)}</div>` : `<p class="falta">Você ainda não disse se vai de ônibus.<br>${prazo(p)}</p>`}
     ${p.editavel ? `<div class="acoes">${btn("dia", p.estado === "nao-informado" || p.op === 3 ? "Programar" : "Alterar", `data-dia="${p.dia}"`, "claro")}${p.op === 3 ? "" : btn("naovou", "Não vou " + nome, `data-dia="${p.dia}"`, "vazado")}</div>` : ""}</section>` : '<div class="bx">Não há viagens nos próximos dias.</div>'}
@@ -2503,7 +2597,7 @@ const TELAS = {
 function listaPessoas() {
   const sa = t => t.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase(), b = sa(v.busca);
   const l = dados.pessoas.filter(p => (v.inativos || !p.inativo) && (!v.renovar || prazoCadastro(p.valido_ate)) && sa(p.nome).includes(b) && (v.fTurno === "Todos" || p.periodos.includes(v.fTurno)) && (v.fInst === "Todas" || p.instituicao === v.fInst));
-  return `<p role="status" class="qtd">${pl(l.length, "pessoa", "pessoas")}</p><div class="bx gente">${l.map(p => `<div class="ln"><span>${esc(p.nome)}<small>${p.papel === "aluno" ? `${esc(p.categoria)} · ${esc(p.instituicao)} · ${p.periodos.join(", ")}` : PAPEL[p.papel]}${p.papel !== "aluno" || prazoCadastro(p.valido_ate) ? "" : p.valido_ate ? " · válido até " + br(p.valido_ate) : " · sem validade definida"}${p.inativo ? " · desativado" : p.trocar ? " · ainda não entrou com o PIN atual" : p.termo?.pendente ? " · termo pendente" : ""}${prazoCadastro(p.valido_ate) ? `<b class="prazo ${prazoCadastro(p.valido_ate)}">${prazoCadastro(p.valido_ate) === "venceu" ? "Venceu em" : "Vence em"} ${br(p.valido_ate)}</b>` : ""}</small></span><div class="acs">${!p.inativo && prazoCadastro(p.valido_ate) ? btn("renovar", "Renovar", `data-id="${p.id}" aria-label="Renovar cadastro de ${esc(p.nome)}"`) : ""}${p.id === est.eu.id ? "" : btn("novopin", p.papel === "admin" ? "Nova senha" : "PIN padrão", `data-id="${p.id}" aria-label="Gerar novo PIN para ${esc(p.nome)}"`)}${btn("pessoa", "Abrir", `data-id="${p.id}" aria-label="Abrir ${esc(p.nome)}"`)}</div></div>`).join("") || "Ninguém encontrado. Mude a busca ou os filtros."}</div>`;
+  return `<p role="status" class="qtd">${pl(l.length, "pessoa", "pessoas")}</p><div class="bx gente">${l.map(p => `<div class="ln"><span data-a="pessoa" data-id="${p.id}">${esc(p.nome)}<small>${p.papel === "aluno" ? `${esc(p.categoria)} · ${esc(p.instituicao)} · ${p.periodos.join(", ")}` : PAPEL[p.papel]}${p.papel !== "aluno" || prazoCadastro(p.valido_ate) ? "" : p.valido_ate ? " · válido até " + br(p.valido_ate) : " · sem validade definida"}${p.inativo ? " · desativado" : p.trocar ? " · ainda não entrou com o PIN atual" : p.termo?.pendente ? " · termo pendente" : ""}${prazoCadastro(p.valido_ate) ? `<b class="prazo ${prazoCadastro(p.valido_ate)}">${prazoCadastro(p.valido_ate) === "venceu" ? "Venceu em" : "Vence em"} ${br(p.valido_ate)}</b>` : ""}</small></span><div class="acs">${!p.inativo && prazoCadastro(p.valido_ate) ? btn("renovar", "Renovar", `data-id="${p.id}" aria-label="Renovar cadastro de ${esc(p.nome)}"`) : ""}${p.id === est.eu.id ? "" : `<button type="button" class="mais" data-a="mais" aria-expanded="false" aria-label="Opções de ${esc(p.nome)}"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="5" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="12" cy="19" r="2"/></svg></button><div class="menu">`}${p.id === est.eu.id ? "" : btn("novopin", p.papel === "admin" ? "Nova senha" : "PIN padrão", `data-id="${p.id}" aria-label="Gerar novo PIN para ${esc(p.nome)}"`)}${btn("pessoa", "Abrir", `data-id="${p.id}" aria-label="Abrir ${esc(p.nome)}"`)}${p.id === est.eu.id ? "" : "</div>"}</div></div>`).join("") || "Ninguém encontrado. Mude a busca ou os filtros."}</div>`;
 }
 
 function formPessoa(p) {
@@ -2574,9 +2668,9 @@ function marcarNav(t) {
   b.prepend(i);
   if (!de || matchMedia("(prefers-reduced-motion:reduce)").matches) return;
   const p = i.getBoundingClientRect();
-  i.animate([{ transform: `translate(${de.left - p.left}px,${de.top - p.top}px)` }, { transform: "none" }], { duration: 320, easing: "cubic-bezier(.4,0,.2,1)" });
+  i.animate([{ transform: `translate(${de.left - p.left}px,${de.top - p.top}px)` }, { transform: "none" }], { duration: 200, easing: "cubic-bezier(.2,.8,.2,1)" });
 }
-let vez = 0;
+let vez = 0, inicioNaTela = ""; // desenho atual do Início: tocar nele de novo só volta ao topo se nada mudou
 // O botão Voltar do celular percorre as telas visitadas em vez de fechar o sistema.
 let onde = { t: "", n: 0 }, trocaEntrada = true, retomando = false;
 history.scrollRestoration = "manual";
@@ -2606,6 +2700,8 @@ async function desenhar(t = tela, foco = false) {
   try { h = await TELAS[t](); }
   catch (e) { if (n !== vez) return; h = topo("Falha ao abrir", "") + `<main><p>${esc(e.message)}</p>${btn("ir", "Tentar de novo", `data-v="${t}"`, "pri")}</main>`; }
   if (n !== vez) return;
+  if (t === "inicio" && tela === t && h === inicioNaTela && $(".semana")) { if (foco) scrollTo({ top: 0, behavior: calmo() ? "auto" : "smooth" }); pintarTrilha(); return; }
+  inicioNaTela = t === "inicio" ? h : "";
   mapa?.fechar(); mapa = null;
   if (tela !== t) dados.busPedida = "";
   tela = t;
@@ -2625,7 +2721,7 @@ async function desenhar(t = tela, foco = false) {
   pintar();
   if (nav) $("header").insertAdjacentHTML("beforeend", `<div class="topo-acs">${btnTema()}${btn("sair", "Sair", "", "sair")}</div>`);
   pintarRastreio();
-  if (t === "inicio") pintarTrilha();
+  if (t === "inicio" && !dados.trilhaNova) pintarTrilha(); // acabou de ser buscada: não consulta duas vezes
   if (t === "onibus" && $("#mapa")) ligarMapa();
   if (foco) { scrollTo(0, 0); const x = $("h1"); x.tabIndex = -1; x.focus({ preventScroll: true }); }
 }
@@ -2663,6 +2759,14 @@ async function push() {
 
 const ACOES = {
   conta: async d => { await api("POST", "/api/entrar", { cpf: DEMO.cpf(+d.n), senha: DEMO.CHAVE }); await iniciar(); },
+  mais: (d, b) => {
+    const m = b.nextElementSibling, abrirEste = !m.classList.contains("aberto");
+    fecharMenu();
+    if (!abrirEste) return;
+    m.classList.add("aberto"); b.setAttribute("aria-expanded", "true");
+    if (m.getBoundingClientRect().bottom > innerHeight - 90) m.classList.add("acima"); // não fica atrás da barra
+    if (!calmo()) moverMenu(m);
+  },
   ver: (d, b) => {
     const i = b.previousElementSibling, mostrar = i.type === "password";
     i.type = mostrar ? "text" : "password";
@@ -2862,7 +2966,7 @@ function apontar(f, msg) {
 }
 // Em caso de erro nada é redesenhado: o que a pessoa digitou continua na tela.
 async function executar(fn, el, alvo) {
-  if (el.dataset.ocupado) return;
+  if (el.dataset.ocupado && (el.dataset.a !== "ir" || el.hasAttribute("aria-current"))) return; // voltar a uma tela ainda carregando vale: fica o último toque
   el.dataset.ocupado = 1;
   if (alvo) alvo.textContent = "";
   try { await fn(); } catch (e) { if (alvo?.isConnected) alvo.textContent = e.message; else avisar(e.message); if (el.dataset.f === "pessoa") apontar(el, e.message); }
@@ -2871,9 +2975,13 @@ async function executar(fn, el, alvo) {
   if (tx.fase === "ativo" && !onde.n) anotar("pushState", { t: tela, n: 1 });
 }
 document.addEventListener("click", e => {
-  const b = e.target.closest("[data-a]");
+  const b = e.target.closest("[data-a]"), s = e.target.closest(".viagem>summary");
+  if (s && !calmo()) { if (s.parentElement.open) { e.preventDefault(); dobrar(s.parentElement); } else requestAnimationFrame(() => desdobrar(s.parentElement)); }
+  if (b?.dataset.a !== "mais") fecharMenu();
+  if (b && !folha.contains(b)) lembrarOrigem(b);
   if (b) { $("#msg").hidden = true; executar(() => ACOES[b.dataset.a](b.dataset, b), b, folha.contains(b) ? folha.querySelector(".erro") : null); }
 });
+document.addEventListener("keydown", e => { if (e.key === "Escape") fecharMenu(true); });
 document.addEventListener("submit", e => { e.preventDefault(); const f = e.target; executar(() => FORMS[f.dataset.f](f), f, f.querySelector(".erro")); });
 const cpf = t => t.replace(/\D/g, "").slice(0, 11).replace(/(\d{3})(?=\d)/, "$1.").replace(/(\d{3}\.\d{3})(?=\d)/, "$1.").replace(/(\.\d{3}\.\d{3})(?=\d)/, "$1-");
 const tel = t => t.replace(/\D/g, "").slice(0, 11).replace(/^(\d{2})(?=\d)/, "($1) ").replace(/(\d)(?=\d{4}$)/, "$1-");

@@ -145,7 +145,6 @@ details.bx>summary{cursor:pointer}
 .amarelo{background:var(--am);color:#14263a;font-weight:700}
 .capa .pref{display:none}.pref{text-align:center;padding:12px 16px}.pref img{display:inline-block;background:#fff;border-radius:12px;padding:7px;width:74px;height:78px;object-fit:contain}
 .convite{border:1.5px solid var(--azt);margin-bottom:20px}.convite .lado{margin:12px 0 0}.convite .lado>*{flex:0 1 auto;white-space:nowrap}.convite .lado .pri{padding:13px 18px}
-@media(max-width:599px){.gente .ln:has([data-a=renovar]){flex-wrap:wrap;gap:0 10px}.gente .ln:has([data-a=renovar])>span{flex:1 1 100%}.gente .ln:has([data-a=renovar])>.acs{margin-left:-6px}}
 .validade{border-left:5px solid var(--am)}.validade.venceu{border-left-color:var(--er)}
 .prazo{display:block;margin-top:2px;color:var(--pend-t)}.prazo.venceu{color:var(--er)}
 #so-aluno>.sec{display:block;margin-bottom:8px}
@@ -185,7 +184,7 @@ nav button{position:relative;flex:1 1 0;min-width:0;min-height:54px;padding:5px 
 nav svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 nav [aria-current]{color:#fff;font-weight:600}
 .desliza{position:absolute;inset:0;border-radius:inherit;background:var(--az);z-index:-1}
-@media(prefers-reduced-motion:no-preference){nav button{transition:color .25s}}
+@media(prefers-reduced-motion:no-preference){nav button{transition:color .12s .05s}}
 .selo{position:absolute;top:3px;left:calc(50% + 6px);min-width:18px;height:18px;padding:0 5px;border-radius:9px;background:var(--am);color:#14263a;font:700 11px/18px system-ui,sans-serif;text-align:center}
 dialog{border:0;background:var(--sf);color:var(--tx);width:100%;max-width:430px;margin:auto auto 0;padding:20px 18px calc(18px + env(safe-area-inset-bottom,0px));border-radius:24px 24px 0 0;max-height:90dvh;overflow:auto}
 dialog h2{margin-top:0}
@@ -333,5 +332,24 @@ input[aria-invalid=true]{border-color:var(--er);box-shadow:0 0 0 1px var(--er)}
   .abas{flex-wrap:wrap}.abas button{flex:1 1 auto;padding:0 8px}
   header:has(.sair){padding-right:122px}header:has(.sair) h1,header:has(.sair) p{white-space:normal;overflow-wrap:anywhere}header:has(.sair) h1{font-size:15px}
 }
-@media(max-width:299px){nav button{font-size:9px}#bus-info .q{display:none!important}#bus-info .cab>div{flex:1 1 6em}.cal-adm>small{font-size:10px}.gente .ln{flex-wrap:wrap;gap:0 10px}.gente .ln>span{flex:1 1 100%}.gente .ln>.acs{display:flex;flex-wrap:wrap;flex:0 1 auto;min-width:0;max-width:100%}}
+@media(max-width:299px){nav button{font-size:9px}#bus-info .q{display:none!important}#bus-info .cab>div{flex:1 1 6em}.cal-adm>small{font-size:10px}.gente .ln:has([data-a=renovar]){flex-wrap:wrap;gap:0 10px}.gente .ln:has([data-a=renovar])>span{flex:1 1 100%}.gente .ln>.acs{display:flex;flex-wrap:wrap;flex:0 1 auto;min-width:0;max-width:100%}}
 #mapa .leaflet-bar a{width:44px;height:44px;line-height:44px;font-size:22px}#mapa .leaflet-top.leaflet-left{top:18px}
+
+/* Três pontinhos na lista de pessoas: no celular, as opções ficam em um menu; no computador, à vista. */
+.mais{display:none}.menu{display:contents}.gente [data-a=pessoa]{cursor:pointer}
+@media(max-width:899px){
+  .gente .acs{position:relative;align-items:center}.gente .ln>span{flex:1}
+  .mais{display:grid;place-items:center;width:44px;height:44px;margin-right:-10px;border-radius:50%;color:var(--mu)}.mais svg{width:22px;height:22px;fill:currentColor}
+  .mais[aria-expanded=true]{background:var(--par-f);color:var(--azt)}
+  .menu{display:none}
+  .menu:is(.aberto,.saindo){display:block;position:absolute;right:-6px;top:calc(100% + 4px);z-index:3;min-width:180px;padding:6px;background:var(--sf);border:1px solid var(--ln);border-radius:16px;box-shadow:0 10px 30px #0b1f3340}
+  .menu.saindo:not(.aberto){pointer-events:none}
+  .menu.acima{top:auto;bottom:calc(100% + 4px)}
+  .menu button{display:flex;align-items:center;gap:12px;width:100%;min-height:46px;padding:8px 12px;border-radius:11px;text-align:left}
+  .menu button:hover{background:var(--par-f)}
+  .menu button:before{content:"";flex:none;width:10px;height:10px;border-radius:50%;background:var(--am)}.menu button:last-child:before{background:var(--azt)}
+}
+@media(prefers-reduced-motion:no-preference){.viagem summary:after{transition:transform .2s,top .2s}}.viagem.dobrando summary:after{transform:rotate(45deg);top:19px}
+/* Cópia da folha que encolhe ao fechar. */
+dialog.copia{position:fixed;inset:0;z-index:7;pointer-events:none;overflow:hidden}.copia-fundo{position:fixed;inset:0;z-index:6;background:#0008;pointer-events:none}
+@media print{.copia,.copia-fundo{display:none}}
