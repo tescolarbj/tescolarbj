@@ -4,7 +4,7 @@ name: Publicar
 on:
   push:
     branches: [main]
-        # Só publica quando muda algo que vai para o ar.
+    # Só publica quando muda algo que vai para o ar. Manual, LEIA-ME e imagens da marca não disparam.
     paths: ["site/**", "supabase/**", ".github/workflows/publicar.yml"]
   workflow_dispatch:
 
