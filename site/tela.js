@@ -307,14 +307,24 @@ const btnTema = () => { const n = `Usar tema ${escuro() ? "claro" : "escuro"}`; 
 function aplicarTema() {
   const t = le("tema");
   document.documentElement.dataset.tema = t === "dark" || t === "light" ? t : temaSistema.matches ? "dark" : "light";
+  const m = $('meta[name="theme-color"]'), a = $(`[name=aparencia][value=${escuro() ? "dark" : "light"}]`);
+  if (m) m.content = escuro() ? "#12395e" : "#0b477d";
+  if (a) a.checked = true;
   const b = $(".tema");
   if (!b) return;
   const foco = document.activeElement === b;
   b.outerHTML = btnTema();
   if (foco) $(".tema").focus();
 }
+const modoEntrada = () => `<div class="modo" role="radiogroup" aria-label="Aparência">${[["light", "Claro", SOL], ["dark", "Escuro", LUA]].map(([k, n, i]) => `<label title="${n}"><input type="radio" name="aparencia" value="${k}" aria-label="${n}" ${(k === "dark") === escuro() ? "checked" : ""}><span>${svg(i)}</span></label>`).join("")}</div>`;
+// As cores passam de um modo ao outro aos poucos, sem clarão.
+function mudarTema() {
+  if (!document.startViewTransition || calmo()) return aplicarTema();
+  const x = document.startViewTransition(aplicarTema);
+  for (const p of [x.ready, x.finished]) p.catch(() => {}); // troca interrompida por outra: a última vale
+}
 aplicarTema();
-temaSistema.addEventListener("change", aplicarTema);
+temaSistema.addEventListener("change", mudarTema);
 const OLHO = '<path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>', RISCO = '<path d="M4 4l16 16"/>';
 // Paisagem ao fundo da tela de entrada: morros, sol e a estrada até o horizonte. Um desenho para o celular e outro para o computador.
 const ESTRADA = `<svg class="estrada cel" viewBox="0 0 390 366" preserveAspectRatio="xMidYMax slice" aria-hidden="true"><circle cx="54" cy="256" r="26" fill="#f0b41c"/><path d="M0 266C70 238 150 246 230 256S340 244 390 248V366H0Z" fill="#2f7fcb"/><path d="M0 284C100 256 240 250 390 272V366H0Z" fill="#145694"/><path d="M266.4 259.7L271.9 263.7L277.5 267.6L283 271.5L288.5 275.5L294.5 279.4L301 283.3L306.6 287.3L310 291.2L311.1 295.1L310.7 299.1L309 303L306.3 307L302.6 310.9L298.1 314.8L293 318.8L287.3 322.7L280.9 326.6L274 330.6L266.6 334.5L258.9 338.4L250.9 342.4L242.7 346.3L234.3 350.3L225.9 354.2L217.4 358.1L209.1 362.1L200.9 366L323.1 366L326.9 362.1L330.9 358.1L334.9 354.2L338.9 350.3L342.9 346.3L346.7 342.4L350.3 338.4L353.6 334.5L356.6 330.6L359.1 326.6L361 322.7L362.4 318.8L363.1 314.8L363.1 310.9L362.4 307L360.7 303L358 299.1L354 295.1L348.5 291.2L340.7 287.3L330.6 283.3L319.8 279.4L309.4 275.5L299.5 271.5L289.5 267.6L279.6 263.7L269.6 259.7Z" fill="#072f55"/><path d="M278.8 353L275.8 354.8L272.8 356.7L269.8 358.6L266.8 360.4L263.8 362.3L260.9 364.1L258 366L266 366L268.7 364.1L271.5 362.3L274.3 360.4L277.2 358.6L280 356.7L282.9 354.8L285.8 353ZM326.8 317.1L325.2 319.1L323.4 321L321.4 323L319.3 325L317.1 327L314.7 328.9L312.1 330.9L317.5 330.9L319.9 328.9L322.2 327L324.3 325L326.2 323L328 321L329.7 319.1L331.2 317.1ZM333.1 300.7L333.2 302.4L333.1 304.2L332.8 305.9L332.3 307.6L336 307.6L336.4 305.9L336.6 304.2L336.5 302.4L336.3 300.7ZM328.1 291.3L329.4 292.7L330.4 294.1L331.3 295.5L334.1 295.5L333.1 294.1L332 292.7L330.6 291.3ZM318.8 285.3L321.4 286.6L323.8 288L326 288L323.6 286.6L320.9 285.3ZM309.8 281L312 282L314.1 283L316 283L313.8 282L311.6 281ZM303.1 277.9L304.6 278.6L306.2 279.3L307.8 279.3L306.2 278.6L304.6 277.9ZM298.3 275.5L299.3 276L300.4 276.6L301.9 276.6L300.7 276L299.6 275.5ZM294.6 273.5L295.4 274L296.3 274.4L297.6 274.4L296.7 274L295.8 273.5Z" fill="#fff"/></svg>
@@ -498,7 +508,7 @@ const TELAS = {
     <div class="painel-bus"><button type="button" id="bus-centro" data-a="buscentro" aria-label="Centralizar no ônibus" title="Centralizar no ônibus" hidden>${svg('<circle cx="12" cy="12" r="6"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/>')}</button><div id="bus-viagens"></div><section class="bx" id="bus-info" aria-live="polite"><p>Procurando o ônibus…</p></section>
     <div class="acoes-mapa"><button type="button" class="bot" id="bus-atual" data-a="busatual" hidden>Atualizar agora</button>${est.eu.papel === "admin" ? '<button type="button" class="bot" id="bus-fim" data-a="busfim" hidden>Encerrar rastreamento</button>' : ""}</div></div></main>`,
 
-  entrar: async () => `<div class="capa">${ESTRADA}<h1>${MARCA_V}</h1>${LOGO}</div><main class="entrada"><h2>Seu acesso</h2><form class="bx" data-f="entrar">
+  entrar: async () => `<div class="capa">${ESTRADA}${modoEntrada()}<h1>${MARCA_V}</h1>${LOGO}</div><main class="entrada"><h2>Seu acesso</h2><form class="bx" data-f="entrar">
     <label>CPF<input name="cpf" inputmode="numeric" autocomplete="username" maxlength="14" placeholder="000.000.000-00" data-cpf required></label>
     <label for="senha">PIN</label><div class="olho"><input id="senha" name="senha" type="password" autocomplete="current-password" maxlength="200" required><button type="button" data-a="ver" aria-pressed="false" aria-label="Mostrar PIN" title="Mostrar">${svg(OLHO)}</button></div>
     ${err}<button class="pri amarelo">Entrar</button></form><p class="nota">Esqueceu o PIN? Procure a Sec. de Educação.</p>${btnInstalar("bot largo-todo")}${LOGO}</main>`,
@@ -549,7 +559,7 @@ const TELAS = {
     return topo("Avisos", "Recados do transporte") + `<main>${pushAtivo() ? "" : cartaoPush()}${bl.length ? `<h2>Datas sem transporte</h2><div class="bx">${bl.map(b => `<div class="ln"><span>${b.de === b.ate ? br(b.de) : `${br(b.de)} a ${br(b.ate)}`}<small>${esc(b.motivo)}</small></span></div>`).join("")}</div>` : ""}${[["Hoje", l.filter(n => n.criada.slice(0, 10) === est.hoje)], ["Anteriores", l.filter(n => n.criada.slice(0, 10) !== est.hoje)]].map(([t, x]) => x.length ? `<h2 class="quando">${t}</h2>${x.map(cartaoAviso).join("")}` : "").join("") || vazio("Tudo em dia por aqui", "Quando houver um recado ou lembrete, ele aparece nesta tela.")}
     ${pushAtivo() ? cartaoPush() : ""}</main>`;
   },
-  conta: async () => topo("Conta", est.eu.nome) + `<main><div class="cols"><div>${est.perfis?.length > 1 ? `<h2>Meus cadastros</h2>${perfis(true)}` : ""}${est.eu.valido_ate || est.termo?.em ? `<h2>Situação do cadastro</h2><div class="bx">${est.eu.valido_ate ? `<p>${prazoCadastro(est.eu.valido_ate) === "venceu" ? "Venceu em" : "Válido até"} <b>${br(est.eu.valido_ate)}</b></p><small>A renovação é presencial, na Sec. de Educação.</small>` : ""}${est.termo?.em && est.termo.texto ? `<details class="termo"><summary>Termo aceito em ${br(est.termo.em)}</summary><div class="pre">${esc(est.termo.texto)}</div></details>` : ""}</div>` : ""}<h2>Trocar ${est.eu.papel === "admin" ? "senha" : "PIN"}</h2><div class="bx">${formPin(false)}</div>
+  conta: async () => topo("Conta", est.eu.nome) + `<main><div class="cols"><div>${est.perfis?.length > 1 ? `<h2>Meus cadastros</h2>${perfis(true)}` : ""}${est.eu.valido_ate || est.termo?.em ? `<h2>Situação do cadastro</h2><div class="bx">${est.eu.valido_ate ? `<p>${prazoCadastro(est.eu.valido_ate) === "venceu" ? "Venceu em" : "Válido até"} <b>${br(est.eu.valido_ate)}</b></p><small>A renovação é presencial, na Sec. de Educação.</small>` : ""}${est.termo?.em && est.termo.texto ? `<details class="termo"><summary>Termo aceito em ${br(est.termo.em)}</summary><div class="pre">${esc(est.termo.texto)}</div></details>` : ""}</div>` : ""}<h2>Aparência</h2><div class="bx"><div class="apar" role="radiogroup" aria-label="Aparência">${[["light", "Claro"], ["dark", "Escuro"]].map(([k, n]) => `<label><input type="radio" name="aparencia" value="${k}" ${(k === "dark") === escuro() ? "checked" : ""}><span>${n}</span></label>`).join("")}</div></div><h2>Trocar ${est.eu.papel === "admin" ? "senha" : "PIN"}</h2><div class="bx">${formPin(false)}</div>
     </div><div>${instalado() ? "" : `<div data-instalar><h2>Aplicativo</h2><div class="bx"><p class="nota">Tenha o sistema com ícone próprio no celular ou no computador.</p>${btnInstalar("sec")}</div></div>`}<h2>Privacidade</h2><div class="bx">${privacidade()}<a class="sec" href="/api/meus-dados" download>Baixar os dados deste cadastro</a></div>${btn("sair", "Sair deste aparelho", "", "sec perigo")}</div></div></main>`,
 
   embarque: async () => {
@@ -848,7 +858,7 @@ const ACOES = {
   ir: d => { sel.clear(); return desenhar(d.v, true); },
   pushdepois: () => { grava("avisos-depois", soma(est.hoje, 7)); return desenhar(); },
   pararpush: async () => { await desligarPush(); await desenhar(); avisar("Notificações desativadas neste aparelho."); },
-  tema: () => { grava("tema", escuro() ? "light" : "dark"); aplicarTema(); },
+  tema: () => { grava("tema", escuro() ? "light" : "dark"); mudarTema(); },
   rastinicio: async () => {
     const x = $("#rast-viagem").value;
     if (!x) throw new Error("Escolha a volta de hoje.");
@@ -1100,6 +1110,7 @@ document.addEventListener("input", e => {
 document.addEventListener("change", e => {
   const t = e.target;
   if (t.type === "date" && t.value && t.value < "2020") return; // ano ainda sendo digitado
+  if (t.name === "aparencia") { grava("tema", t.value); mudarTema(); }
   if (t.id === "nomes") { v.nomes = t.checked; desenhar(); }
   if (t.dataset.v && t.value) { v[t.dataset.v] = t.value; desenhar(); }
   if (t.dataset.l || ["inativos", "renovar"].includes(t.id)) { t.id ? v[t.id] = t.checked : v[t.dataset.l] = t.value; mostrarLista(); }

@@ -641,3 +641,49 @@ nav svg .cheio,nav .vivo{display:none}
 @media(max-width:359px){nav,.largo nav{left:8px!important;right:8px!important}nav button{padding:0 6px}nav [aria-current]{padding:0 14px}}
 @media(max-height:479px){nav,.largo nav{max-width:600px;bottom:calc(12px + env(safe-area-inset-bottom,0px));padding:3px;border-radius:20px}nav button{min-height:40px}nav button,nav .desliza{border-radius:16px}nav .vivo{top:4px}nav .selo{top:1px}#app:has(>nav){padding-bottom:calc(72px + env(safe-area-inset-bottom,0px))}#msg{bottom:calc(66px + env(safe-area-inset-bottom,0px))}.lote{bottom:calc(66px + env(safe-area-inset-bottom,0px))}}
 @media(prefers-reduced-motion:no-preference){nav button:active>svg{transform:scale(.88)}nav button>svg{transition:transform .12s}nav button{transition:color .2s}}
+/* Modo claro: fundo que destaca os cartões, bordas e textos de apoio mais firmes. */
+:root:not([data-tema=dark]){--bg:#e4ebf3;--ln:#c0cdd9;--cp:#6b7f94;--mu:#43566a}
+/* Modo escuro: cartões que se separam do fundo, azul mais calmo e botões que não se apagam. */
+:root[data-tema=dark]{--bg:#0f1a26;--sf:#1c2c3f;--ln:#374c63;--tx:#e4ebf2;--mu:#aebdcc;--cp:#8094aa;--asf:#22394f}
+@media(prefers-color-scheme:dark){html:not([data-tema]) body{background:#0f1a26}}
+@media screen{
+  :root[data-tema=dark] header,:root[data-tema=dark] .pergunta{background:#12395e}
+  :root[data-tema=dark] .pri:not(.amarelo):not(.risco),:root[data-tema=dark] .bot.forte{background:#1f6db3}
+  :root[data-tema=dark] #msg{background:#2c435c;color:#fff;box-shadow:0 0 0 1px #55708c}
+  :root[data-tema=dark] .leaflet-tile-pane{filter:invert(1) grayscale(.7) sepia(.35) hue-rotate(175deg) brightness(1.2) contrast(.82)}
+  :root[data-tema=dark] .leaflet-container{background:#1b2733}
+  :root[data-tema=dark] .leaflet-bar a{background:#1c2c3f;color:#e4ebf2;border-color:#374c63}
+  :root[data-tema=dark] .leaflet-control-attribution{background:#1c2c3fd9;color:#aebdcc}:root[data-tema=dark] .leaflet-control-attribution a{color:#7cbcf0}
+}
+/* Dias passados continuam legíveis; os próximos aparecem em negrito. */
+.cal .passou,.cal-adm .fds span{opacity:1}.cal .passou>span,.cal-adm .fds>span{color:var(--mu);font-weight:400}.cal button:not(.passou)>span{font-weight:700}
+.apar{display:flex;gap:8px}.apar label{flex:1 1 auto;position:relative;margin:0;padding:0}.apar input{position:absolute;inset:0;width:100%;height:100%;min-height:0;margin:0;opacity:0;cursor:pointer}
+.apar span{display:flex;align-items:center;justify-content:center;min-height:48px;padding:0 8px;border:1px solid var(--cp);border-radius:12px;font-weight:600;font-size:15px;color:var(--tx)}.apar :checked+span{background:var(--az);border-color:var(--az);color:#fff}:root[data-tema=dark] .apar :checked+span{background:#1f6db3;border-color:#1f6db3}.apar :focus-visible+span{outline:3px solid var(--am);outline-offset:2px}
+::view-transition-old(root),::view-transition-new(root){animation-duration:.35s}
+/* Barra do celular: sombra em camadas. */
+@media screen and (max-width:899.98px),screen and (max-height:479.98px){
+  nav,.largo nav{box-shadow:0 1px 1px #0a26401f,0 2px 4px #0a26401f,0 5px 10px #0a26401f,0 12px 22px #0a26401f,0 22px 40px #0a26401f}
+  :root[data-tema=dark] nav{--fundo:#173d63;box-shadow:0 0 0 1px #3a6189,0 3px 6px #0005,0 8px 16px #0005,0 18px 36px #0006}
+  /* O conteúdo some atrás da pílula e reaparece aos poucos logo acima dela, na cor do fundo. No mapa não. */
+  #app:has(>nav):not(:has(#mapa:not([hidden]))):after{--p:calc(84px + env(safe-area-inset-bottom,0px));content:"";position:fixed;inset:auto 0 0;height:calc(var(--p) + 44px);pointer-events:none;z-index:1;background:var(--bg);-webkit-mask:linear-gradient(to top,#000 calc(var(--p) - 14px),#000000d9 var(--p),#0000008c calc(var(--p) + 14px),#0000003d calc(var(--p) + 28px),transparent);mask:linear-gradient(to top,#000 calc(var(--p) - 14px),#000000d9 var(--p),#0000008c calc(var(--p) + 14px),#0000003d calc(var(--p) + 28px),transparent)}
+  .lote{z-index:2}
+}
+@media screen and (max-height:479.98px){#app:has(>nav):not(:has(#mapa:not([hidden]))):after{--p:calc(56px + env(safe-area-inset-bottom,0px));height:calc(var(--p) + 28px)}}
+/* No modo claro o contraste é maior: degradê mais leve, e sombra mais fraca. */
+@media screen and (max-width:899.98px),screen and (max-height:479.98px){
+  :root:not([data-tema=dark]) nav{box-shadow:0 1px 2px #0a264012,0 4px 10px #0a264012,0 12px 26px #0a264014}
+  :root:not([data-tema=dark]) #app:has(>nav):not(:has(#mapa:not([hidden]))):after{--d:50px;--m:linear-gradient(to top,#000 calc(var(--p) - 48px),#000000d1 calc(var(--p) - 22px),#0000009e var(--p),#0000006b calc(var(--p) + var(--d)*.2),#0000003d calc(var(--p) + var(--d)*.4),#0000001c calc(var(--p) + var(--d)*.6),#00000008 calc(var(--p) + var(--d)*.8),transparent calc(var(--p) + var(--d)));height:calc(var(--p) + var(--d));-webkit-mask:var(--m);mask:var(--m)}
+}
+@media screen and (max-height:479.98px){:root:not([data-tema=dark]) #app:has(>nav):not(:has(#mapa:not([hidden]))):after{--d:34px}}
+/* Escolha de modo no alto da tela de entrada: claro e escuro. */
+.capa>.modo{position:absolute;z-index:2;top:calc(12px + env(safe-area-inset-top,0px));right:12px;display:flex;padding:3px;border-radius:99px;background:#0a2c4d8c}
+@media(max-width:599.98px){.capa>.modo+h1{margin-top:30px}}
+.modo label{position:relative;margin:0;padding:0}.modo input{position:absolute;inset:0;width:100%;height:100%;min-height:0;margin:0;opacity:0;cursor:pointer}
+.modo span{display:grid;place-items:center;width:44px;height:44px;border-radius:99px;color:#fff}.modo svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.modo :checked+span{background:var(--am);color:#14263a}.modo :focus-visible+span{outline:3px solid #fff;outline-offset:1px}
+/* Bolinhas da barra do celular: verde (a caminho) e amarela (avisos) do mesmo tamanho e na mesma posição. */
+@media not all and (min-width:900px) and (min-height:480px){
+  nav .selo:not(.gps){top:7px;left:calc(50% + 6px);min-width:15px;height:15px;padding:0 3px;border-radius:8px;font-size:10px;line-height:15px;box-sizing:border-box}
+  nav .vivo{top:7px;left:calc(50% + 6px);width:15px;height:15px}
+}
+@media(max-height:479px){nav .selo:not(.gps),nav .vivo{top:2px}}
