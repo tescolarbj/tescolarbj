@@ -653,6 +653,11 @@ nav svg .cheio,nav .vivo{display:none}
   nav .vivo{top:7px;left:calc(50% + 6px);width:15px;height:15px}
 }
 @media(max-height:479px){nav .selo:not(.gps),nav .vivo{top:2px}}
+/* Sem o quadrado que o celular desenha sobre o que é tocado; no lugar, o item clareia de leve. */
+html{-webkit-tap-highlight-color:transparent}
+@media(hover:none){nav button:not([aria-current]):hover{background:none}main button:active,main a:active,main summary:active,dialog button:active,.topo-acs button:active{opacity:.7}}
+/* No computador, a faixa do ônibus a caminho fica na linha do primeiro item do menu, com a mesma altura. */
+@media screen and (min-width:900px) and (min-height:480px){.inicio #trilha:has(.via){margin-top:-10px}.inicio .faixa.via,.inicio .faixa.via .pista{height:52px}}
 </style>
 </head>
 <body>
