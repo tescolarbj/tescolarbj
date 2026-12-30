@@ -59,7 +59,7 @@ jobs:
     runs-on: ubuntu-latest
     environment:
       name: github-pages
-      url: ${{ steps.pages.outputs.page_url }}
+      url: ${{ steps.pages.outputs.page_url || steps.pages2.outputs.page_url }}
     steps:
       - uses: actions/checkout@v4
       - name: Endereço do servidor
@@ -69,5 +69,15 @@ jobs:
       - uses: actions/upload-pages-artifact@v3
         with:
           path: site
+      # O GitHub às vezes demora para enxergar o pacote recém-enviado ("No artifacts named github-pages"): espera e, se falhar, tenta de novo.
+      - name: Esperar o pacote aparecer
+        run: sleep 30
       - uses: actions/deploy-pages@v4
         id: pages
+        continue-on-error: true
+      - name: Esperar para tentar de novo
+        if: steps.pages.outcome == 'failure'
+        run: sleep 60
+      - uses: actions/deploy-pages@v4
+        id: pages2
+        if: steps.pages.outcome == 'failure'
