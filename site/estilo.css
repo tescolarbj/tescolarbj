@@ -657,8 +657,6 @@ nav svg .cheio,nav .vivo{display:none}
 }
 /* Dias passados continuam legíveis; os próximos aparecem em negrito. */
 .cal .passou,.cal-adm .fds span{opacity:1}.cal .passou>span,.cal-adm .fds>span{color:var(--mu);font-weight:400}.cal button:not(.passou)>span{font-weight:700}
-.apar{display:flex;gap:8px}.apar label{flex:1 1 auto;position:relative;margin:0;padding:0}.apar input{position:absolute;inset:0;width:100%;height:100%;min-height:0;margin:0;opacity:0;cursor:pointer}
-.apar span{display:flex;align-items:center;justify-content:center;min-height:48px;padding:0 8px;border:1px solid var(--cp);border-radius:12px;font-weight:600;font-size:15px;color:var(--tx)}.apar :checked+span{background:var(--az);border-color:var(--az);color:#fff}:root[data-tema=dark] .apar :checked+span{background:#1f6db3;border-color:#1f6db3}.apar :focus-visible+span{outline:3px solid var(--am);outline-offset:2px}
 ::view-transition-old(root),::view-transition-new(root){animation-duration:.35s}
 /* Barra do celular: sombra em camadas. */
 @media screen and (max-width:899.98px),screen and (max-height:479.98px){
@@ -678,8 +676,8 @@ nav svg .cheio,nav .vivo{display:none}
 /* Escolha de modo no alto da tela de entrada: claro e escuro. */
 .capa>.modo{position:absolute;z-index:2;top:calc(12px + env(safe-area-inset-top,0px));right:12px;display:flex;padding:3px;border-radius:99px;background:#0a2c4d8c}
 @media(max-width:599.98px){.capa>.modo+h1{margin-top:30px}}
-.modo label{position:relative;margin:0;padding:0}.modo input{position:absolute;inset:0;width:100%;height:100%;min-height:0;margin:0;opacity:0;cursor:pointer}
-.modo span{display:grid;place-items:center;width:44px;height:44px;border-radius:99px;color:#fff}.modo svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.modo label{position:relative;margin:0;padding:0}.modo input{position:absolute;inset:-8px 0;width:100%;height:calc(100% + 16px);min-height:0;margin:0;opacity:0;cursor:pointer}
+.modo span{display:grid;place-items:center;width:32px;height:32px;border-radius:99px;color:#fff}.modo svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .modo :checked+span{background:var(--am);color:#14263a}.modo :focus-visible+span{outline:3px solid #fff;outline-offset:1px}
 /* Bolinhas da barra do celular: verde (a caminho) e amarela (avisos) do mesmo tamanho e na mesma posição. */
 @media not all and (min-width:900px) and (min-height:480px){
@@ -697,5 +695,6 @@ html{-webkit-tap-highlight-color:transparent}
 @keyframes treme{15%,55%{transform:translateX(-7px)}35%,75%{transform:translateX(7px)}90%{transform:translateX(-3px)}}
 
 /* Ajustes do Master em três partes */
+.priv p+p{margin-top:12px}.priv+.bot{margin-top:16px}
 main>.abas.partes{max-width:none;margin:0 0 8px}#registro .bot,#copias+.bot,.copias+.sec,.bx>.nota+.bot,.bx>.nota+#copias{margin-top:12px}#registro{margin-top:12px}main>form+h2{margin-top:28px}
 .topo-dia+.nota.alerta{margin-top:12px}dialog p+form{margin-top:14px}

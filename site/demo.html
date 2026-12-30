@@ -623,8 +623,6 @@ nav svg .cheio,nav .vivo{display:none}
 }
 /* Dias passados continuam legíveis; os próximos aparecem em negrito. */
 .cal .passou,.cal-adm .fds span{opacity:1}.cal .passou>span,.cal-adm .fds>span{color:var(--mu);font-weight:400}.cal button:not(.passou)>span{font-weight:700}
-.apar{display:flex;gap:8px}.apar label{flex:1 1 auto;position:relative;margin:0;padding:0}.apar input{position:absolute;inset:0;width:100%;height:100%;min-height:0;margin:0;opacity:0;cursor:pointer}
-.apar span{display:flex;align-items:center;justify-content:center;min-height:48px;padding:0 8px;border:1px solid var(--cp);border-radius:12px;font-weight:600;font-size:15px;color:var(--tx)}.apar :checked+span{background:var(--az);border-color:var(--az);color:#fff}:root[data-tema=dark] .apar :checked+span{background:#1f6db3;border-color:#1f6db3}.apar :focus-visible+span{outline:3px solid var(--am);outline-offset:2px}
 ::view-transition-old(root),::view-transition-new(root){animation-duration:.35s}
 /* Barra do celular: sombra em camadas. */
 @media screen and (max-width:899.98px),screen and (max-height:479.98px){
@@ -644,8 +642,8 @@ nav svg .cheio,nav .vivo{display:none}
 /* Escolha de modo no alto da tela de entrada: claro e escuro. */
 .capa>.modo{position:absolute;z-index:2;top:calc(12px + env(safe-area-inset-top,0px));right:12px;display:flex;padding:3px;border-radius:99px;background:#0a2c4d8c}
 @media(max-width:599.98px){.capa>.modo+h1{margin-top:30px}}
-.modo label{position:relative;margin:0;padding:0}.modo input{position:absolute;inset:0;width:100%;height:100%;min-height:0;margin:0;opacity:0;cursor:pointer}
-.modo span{display:grid;place-items:center;width:44px;height:44px;border-radius:99px;color:#fff}.modo svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.modo label{position:relative;margin:0;padding:0}.modo input{position:absolute;inset:-8px 0;width:100%;height:calc(100% + 16px);min-height:0;margin:0;opacity:0;cursor:pointer}
+.modo span{display:grid;place-items:center;width:32px;height:32px;border-radius:99px;color:#fff}.modo svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .modo :checked+span{background:var(--am);color:#14263a}.modo :focus-visible+span{outline:3px solid #fff;outline-offset:1px}
 /* Bolinhas da barra do celular: verde (a caminho) e amarela (avisos) do mesmo tamanho e na mesma posição. */
 @media not all and (min-width:900px) and (min-height:480px){
@@ -669,6 +667,7 @@ html{-webkit-tap-highlight-color:transparent}
 .ficha:has(:focus-visible){outline:3px solid var(--am);outline-offset:2px}
 :root[data-tema=dark] .ficha:has(:checked){background:#1b5c94;border-color:#7cbcf0}
 /* Ajustes do Master em três partes */
+.priv p+p{margin-top:12px}.priv+.bot{margin-top:16px}
 main>.abas.partes{max-width:none;margin:0 0 8px}#registro .bot,#copias+.bot,.copias+.sec,.bx>.nota+.bot,.bx>.nota+#copias{margin-top:12px}#registro{margin-top:12px}main>form+h2{margin-top:28px}
 .topo-dia+.nota.alerta{margin-top:12px}dialog p+form{margin-top:14px}
 </style>
@@ -2146,7 +2145,7 @@ nomes.forEach((n, i) => {
 });
 // A Ana já respondeu hoje: o cartão "Seu ônibus está a caminho" combina com a semana dela.
 if (!semTransporte(hoje, bloqueios)) exc.run(anaIfrn, hoje, 0, "Noite", "Noite");
-gravarConfig(db, "geral", { ...CONFIG_PADRAO, responsavel: "Prefeitura (demonstração)", contato: "contato@exemplo.test" });
+gravarConfig(db, "geral", { ...CONFIG_PADRAO });
 // Termo aceito por todos, menos Bruno; o cadastro de Davi está vencendo e o de Elisa já venceu.
 db.prepare("INSERT INTO termos(texto,criado) VALUES(?,?)").run(MODELO_TERMO, inicio + "T08:00");
 db.prepare("UPDATE usuarios SET valido_ate=?, termo_em=?, termo_versao=1 WHERE papel='aluno'").run(somaDias(hoje, 180), inicio + "T09:00");
@@ -2709,12 +2708,10 @@ function prazo(d) {
 const nomePerfil = p => p.papel === "aluno" ? `${p.categoria}, ${p.instituicao}` : papelDe(p);
 const perfis = uso => (est.perfis || []).map(p => `<button type="button" class="op" data-a="perfil" data-id="${p.id}" ${p.id === est.eu.id ? 'aria-current="true"' : ""}>${esc(nomePerfil(p))}${uso && p.id === est.eu.id ? " (em uso)" : ""}</button>`).join("");
 const privacidade = () => {
-  const p = est.privacidade;
-  return `<div class="nota"><p>Usamos nome, CPF, telefone, instituição, turnos, presença, validade do cadastro e aceite do termo apenas para organizar o transporte escolar: identificar você, contar os passageiros e avisar sobre mudanças.</p>
-  <p>A administração vê seu cadastro e sua programação. O motorista vê somente nome, instituição e categoria de quem vai viajar.</p>
-  <p>Os registros são apagados após ${p.retencaoMeses} meses. Você pode baixar seus dados na tela Conta e pedir correção ou exclusão.</p>
-  <p>Enquanto o motorista transmite a volta, a localização do ônibus aparece só para quem está na lista dela e para a administração. Guardamos apenas a última posição, apagada quando a viagem é encerrada.</p>
-  <p>Responsável pelos dados: ${esc(p.responsavel || "Sec. de Educação")}. Contato: ${esc(p.contato || "procure a Sec. de Educação")}.</p></div>`;
+  const p = est.privacidade, resp = p.responsavel || "a Sec. de Educação";
+  return `<div class="nota priv"><p>Usamos seu nome, CPF, telefone, instituição, turnos, presença, validade do cadastro e aceite do termo só para organizar o transporte escolar: identificar você, contar os passageiros e avisar sobre mudanças. A administração vê seu cadastro e sua programação; o motorista vê apenas nome, instituição e categoria de quem vai viajar.</p>
+    <p>Durante a volta, a localização do ônibus aparece só para quem está na lista da viagem e para a administração. Guardamos apenas a última posição, apagada quando a viagem é encerrada.</p>
+    <p>Os registros são apagados após ${p.retencaoMeses} meses. Você pode baixar seus dados na tela Conta e, para corrigir ou excluir, procurar ${esc(resp)}, responsável por eles${p.contato ? `: ${esc(p.contato)}` : ""}.</p></div>`;
 };
 const campoPin = (id, r, ac, at) => `<label for="${id}">${r}</label><div class="olho"><input id="${id}" name="${id}" type="password" autocomplete="${ac}" required ${at}><button type="button" data-a="ver" aria-pressed="false" aria-label="Mostrar o que foi digitado" title="Mostrar">${svg(OLHO)}</button></div>`;
 const formPin = primeiro => { const adm = est.eu.papel === "admin", at = adm ? 'maxlength="200"' : 'inputmode="numeric" maxlength="6" data-num', n = adm ? "senha" : "PIN";
@@ -3066,8 +3063,8 @@ const TELAS = {
     return topo("Avisos", "Recados do transporte") + `<main>${pushAtivo() ? "" : cartaoPush()}${bl.length ? `<h2>Datas sem transporte</h2><div class="bx">${bl.map(b => `<div class="ln"><span>${b.de === b.ate ? br(b.de) : `${br(b.de)} a ${br(b.ate)}`}<small>${esc(b.motivo)}</small></span></div>`).join("")}</div>` : ""}${[["Hoje", l.filter(n => n.criada.slice(0, 10) === est.hoje)], ["Anteriores", l.filter(n => n.criada.slice(0, 10) !== est.hoje)]].map(([t, x]) => x.length ? `<h2 class="quando">${t}</h2>${x.map(cartaoAviso).join("")}` : "").join("") || vazio("Tudo em dia por aqui", "Quando houver um recado ou lembrete, ele aparece nesta tela.")}
     ${pushAtivo() ? cartaoPush() : ""}</main>`;
   },
-  conta: async () => topo("Conta", est.eu.nome) + `<main><div class="cols"><div>${est.perfis?.length > 1 ? `<h2>Meus cadastros</h2>${perfis(true)}` : ""}${est.eu.valido_ate || est.termo?.em ? `<h2>Situação do cadastro</h2><div class="bx">${est.eu.valido_ate ? `<p>${prazoCadastro(est.eu.valido_ate) === "venceu" ? "Venceu em" : "Válido até"} <b>${br(est.eu.valido_ate)}</b></p><small>A renovação é presencial, na Sec. de Educação.</small>` : ""}${est.termo?.em && est.termo.texto ? `<details class="termo"><summary>Termo aceito em ${br(est.termo.em)}</summary><div class="pre">${esc(est.termo.texto)}</div></details>` : ""}</div>` : ""}<h2>Aparência</h2><div class="bx"><div class="apar" role="radiogroup" aria-label="Aparência">${[["light", "Claro"], ["dark", "Escuro"]].map(([k, n]) => `<label><input type="radio" name="aparencia" value="${k}" ${(k === "dark") === escuro() ? "checked" : ""}><span>${n}</span></label>`).join("")}</div></div><h2>Trocar ${est.eu.papel === "admin" ? "senha" : "PIN"}</h2><div class="bx">${formPin(false)}</div>
-    </div><div>${instalado() ? "" : `<div data-instalar><h2>Aplicativo</h2><div class="bx"><p class="nota">Tenha o sistema com ícone próprio no celular ou no computador.</p>${btnInstalar("sec")}</div></div>`}<h2>Privacidade</h2><div class="bx">${privacidade()}<a class="sec" href="/api/meus-dados" download>Baixar os dados deste cadastro</a></div>${btn("sair", "Sair deste aparelho", "", "sec perigo")}</div></div></main>`,
+  conta: async () => topo("Conta", est.eu.nome) + `<main><div class="cols"><div>${est.perfis?.length > 1 ? `<h2>Meus cadastros</h2>${perfis(true)}` : ""}${est.eu.valido_ate || est.termo?.em ? `<h2>Situação do cadastro</h2><div class="bx">${est.eu.valido_ate ? `<p>${prazoCadastro(est.eu.valido_ate) === "venceu" ? "Venceu em" : "Válido até"} <b>${br(est.eu.valido_ate)}</b></p><small>A renovação é presencial, na Sec. de Educação.</small>` : ""}${est.termo?.em && est.termo.texto ? `<details class="termo"><summary>Termo aceito em ${br(est.termo.em)}</summary><div class="pre">${esc(est.termo.texto)}</div></details>` : ""}</div>` : ""}<h2>Trocar ${est.eu.papel === "admin" ? "senha" : "PIN"}</h2><div class="bx">${formPin(false)}</div>
+    </div><div>${instalado() ? "" : `<div data-instalar><h2>Aplicativo</h2><div class="bx"><p class="nota">Tenha o sistema com ícone próprio no celular ou no computador.</p>${btnInstalar("sec")}</div></div>`}<h2>Privacidade</h2><div class="bx">${privacidade()}<a class="bot" href="/api/meus-dados" download>Baixar meus dados</a></div>${btn("sair", "Sair deste aparelho", "", "sec perigo")}</div></div></main>`,
 
   embarque: async () => {
     const h = est.hoje, d = await api("GET", "/api/embarque?dia=" + (v.dia === soma(h, 1) ? v.dia : h));
