@@ -93,7 +93,7 @@ button.op{width:100%;text-align:left;background:var(--sf);min-height:54px}
 .op[aria-current]{border-color:var(--azt);font-weight:700}
 .op input,.ck input{width:22px;height:22px;margin:0;flex:none;accent-color:var(--azt)}
 .ck{display:flex;gap:10px;align-items:center;margin:14px 0}
-.duas{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,160px),1fr));gap:0 10px}.duas>*{min-width:0}
+.tempo{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0 8px;align-items:end}.duas{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,160px),1fr));gap:0 10px}.duas>*{min-width:0}
 
 .cal{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;text-align:center}
 .cal button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;min-height:52px;padding:2px 0;border-radius:14px;border:2px solid transparent}
@@ -658,6 +658,19 @@ html{-webkit-tap-highlight-color:transparent}
 @media(hover:none){nav button:not([aria-current]):hover{background:none}main button:active,main a:active,main summary:active,dialog button:active,.topo-acs button:active{opacity:.7}}
 /* No computador, a faixa do ônibus a caminho fica na linha do primeiro item do menu, com a mesma altura. */
 @media screen and (min-width:900px) and (min-height:480px){.inicio #trilha:has(.via){margin-top:-10px}.inicio .faixa.via,.inicio .faixa.via .pista{height:52px}}
+/* Login recusado: a caixa vibra. */
+@media(prefers-reduced-motion:no-preference){.treme{animation:treme .45s}}
+@keyframes treme{15%,55%{transform:translateX(-7px)}35%,75%{transform:translateX(7px)}90%{transform:translateX(-3px)}}
+
+.fichas{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0 14px}
+.ficha{position:relative;flex:1 1 auto;min-height:48px;display:grid;place-items:center;text-align:center;padding:8px 12px;border:1px solid var(--cp);border-radius:10px;font-weight:600;cursor:pointer;color:var(--tx);background:var(--sf)}
+.ficha input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer}
+.ficha:has(:checked){background:var(--az);border-color:var(--az);color:#fff}
+.ficha:has(:focus-visible){outline:3px solid var(--am);outline-offset:2px}
+:root[data-tema=dark] .ficha:has(:checked){background:#1b5c94;border-color:#7cbcf0}
+/* Ajustes do Master em três partes */
+main>.abas.partes{max-width:none;margin:0 0 8px}#registro .bot,#copias+.bot,.copias+.sec,.bx>.nota+.bot,.bx>.nota+#copias{margin-top:12px}#registro{margin-top:12px}main>form+h2{margin-top:28px}
+.topo-dia+.nota.alerta{margin-top:12px}dialog p+form{margin-top:14px}
 </style>
 </head>
 <body>
@@ -994,11 +1007,15 @@ function criarBanco() {
     else if (sql === "ROLLBACK") { for (const n in antes) T[n].linhas = antes[n]; antes = null; }
     else prepare(sql).run();
   };
-  const hora = () => new Date().toLocaleString("sv-SE", { timeZone: "America/Fortaleza" }), guardadas = [];
+  const hora = () => new Date().toLocaleString("sv-SE", { timeZone: "America/Fortaleza" }), guardadas = []; let feitas = 0;
   const copias = {
+    manter() { guardadas.splice(0, guardadas.length - 2); }, apagar(nome) { guardadas.splice(guardadas.findIndex(x => x.nome === nome), 1); },
+    ler: () => ({ nome: "copia-demonstracao.txt", texto: "Demonstração: aqui viria a cópia com os dados do sistema." }),
     listar: () => guardadas.map(({ nome, quando, tipo }) => ({ nome, quando, tipo })).reverse(),
     criar(tipo) {
-      guardadas.push({ nome: `transporte-${guardadas.length + 1}-${tipo}.db`, quando: hora().slice(0, 16).replace(" ", "T"), tipo: tipo === "manual" ? "Feita pela administração" : tipo === "diaria" ? "Automática" : "Antes de uma restauração", dados: foto() });
+      const nome = `transporte-${++feitas}-${tipo}.db`;
+      guardadas.push({ nome, quando: hora().slice(0, 16).replace(" ", "T"), tipo: tipo === "manual" ? "Feita pela administração" : tipo === "diaria" ? "Automática" : "Antes de uma restauração", dados: foto() });
+      return nome;
     },
     restaurar(nome) {
       const g = guardadas.find(x => x.nome === nome);
@@ -1028,6 +1045,10 @@ const PRAZOS = {
 const CONFIG_PADRAO = {
   prazos: PRAZOS,
   retencaoMeses: 12,
+  acesso: { admin: 12, motorista: 12, aluno: 720 }, // horas até precisar entrar de novo
+  permissoes: { excluir: true, renovar: true, bloquear: true, avisar: true, relatorios: true }, // o que o Administrador pode fazer; o Master pode tudo
+  pinInicial: "sorteado", // ou "cpf": os seis primeiros números
+  pausa: { ativa: false, recado: "" },
   responsavel: "",
   contato: "",
 };
@@ -1089,8 +1110,8 @@ async function confere(segredo, hash) {
   return timingSafeEqual(await scryptP(segredo, Buffer.from(sal, "hex"), 32), Buffer.from(h, "hex"));
 }
 const HASH_FALSO = await gerarHash(randomBytes(16).toString("hex"));
-// Aluno e motorista começam com os seis primeiros números do CPF e criam um PIN próprio no primeiro acesso.
-// A administração recebe uma senha provisória sorteada, porque o acesso dela alcança os dados de todos.
+// Todos começam com um PIN ou senha provisória e criam o próprio no primeiro acesso. O PIN é sorteado; o Master pode
+// escolher, para alunos e motoristas, os seis primeiros números do CPF. A administração recebe sempre uma senha sorteada.
 const pinPadrao = cpf => cpf.slice(0, 6);
 const novoPin = () => {
   let p;
@@ -1209,6 +1230,8 @@ function criarApp({ db, copias = null, demo = false, relogio = Date.now, site = 
 
   // Aplica a mudança, compara antes/depois e desfaz tudo se um prazo for violado.
   function alterarProgramacao(eu, dias, mudar) {
+    const { pausa } = config();
+    exigir(!pausa.ativa, "A programação está em pausa. " + pausa.recado, 409);
     return transacao(db, () => {
       const antes = contexto(), h = hoje(), t = agora(), { prazos } = config();
       mudar(antes);
@@ -1243,11 +1266,11 @@ function criarApp({ db, copias = null, demo = false, relogio = Date.now, site = 
     return [...new Set(dias)].sort();
   }
 
-  function diaDoAluno(eu, dia, ctx, prazos) {
+  function diaDoAluno(eu, dia, ctx, prazos, pausa) {
     let r = R.resolver(eu.id, dia, ctx);
     const t = agora();
     if (r.estado !== "sem-transporte" && vencidoEm(eu, dia)) r = { dia, estado: "vencido", op: null, ida: null, volta: null };
-    const editavel = !["sem-transporte", "vencido"].includes(r.estado) && dia >= hoje() &&
+    const editavel = !pausa.ativa && !["sem-transporte", "vencido"].includes(r.estado) && dia >= hoje() &&
       JSON.parse(eu.periodos).some(p => DIRECOES.some(x => t < R.limite(dia, p, x, prazos)));
     return { ...r, editavel, prazoIda: R.limite(dia, r.ida || eu.per_ida, "ida", prazos), prazoVolta: R.limite(dia, r.volta || eu.per_volta, "volta", prazos),
       repeticoes: R.repeticoesDoDia(ctx.rep.get(eu.id) || [], dia) };
@@ -1354,7 +1377,7 @@ function criarApp({ db, copias = null, demo = false, relogio = Date.now, site = 
     run("UPDATE tentativas SET n=n+1 WHERE chave=?", chave);
   }
   function abrirSessao(c, u) {
-    const token = randomBytes(32).toString("hex"), seg = u.papel === "aluno" ? 30 * 86400 : 12 * 3600;
+    const token = randomBytes(32).toString("hex"), seg = config().acesso[u.papel] * 3600;
     run("INSERT INTO sessoes VALUES(?,?,?)", sha(token), u.id, relogio() + seg * 1000);
     cookie(c, token, seg);
   }
@@ -1363,6 +1386,22 @@ function criarApp({ db, copias = null, demo = false, relogio = Date.now, site = 
     c.res.setHeader("Set-Cookie", `sessao=${v}; HttpOnly; SameSite=Strict; Path=/; Max-Age=${seg}${https ? "; Secure" : ""}`);
   };
   const semAdmin = () => !um("SELECT 1 FROM usuarios WHERE papel='admin'");
+  // O Master é o primeiro administrador ativo. Fica anotado em config para não mudar se outro mais antigo voltar.
+  const idMaster = () => {
+    const id = Number(um("SELECT valor FROM config WHERE chave='master'")?.valor);
+    if (id && um("SELECT 1 AS x FROM usuarios WHERE id=? AND papel='admin' AND inativo_desde IS NULL", id)) return id;
+    const p = um("SELECT id FROM usuarios WHERE papel='admin' AND inativo_desde IS NULL ORDER BY id LIMIT 1");
+    if (!p) return 0;
+    run("INSERT INTO config(chave,valor) VALUES('master',?) ON CONFLICT(chave) DO UPDATE SET valor=excluded.valor", String(p.id));
+    return Number(p.id);
+  };
+  const ehMaster = u => u.papel === "admin" && u.id === idMaster();
+  const soMaster = (eu, ...l) => exigir(!l.some(u => u.papel === "admin" && u.id !== eu.id) || ehMaster(eu), "Só o Master pode criar, alterar ou remover administradores.", 403);
+  // O Master decide o que os administradores podem fazer; ele próprio pode tudo.
+  const PODERES = ["excluir", "renovar", "bloquear", "avisar", "relatorios"];
+  const poderes = u => { const m = ehMaster(u), p = config().permissoes; return Object.fromEntries(PODERES.map(x => [x, m || p[x] !== false])); };
+  const exigirPoder = (u, x) => exigir(poderes(u)[x], "O Master não liberou esta ação para administradores.", 403);
+  const pinPeloCpf = papel => papel !== "admin" && config().pinInicial === "cpf";
   function validarSegredo(s, papel, cpf) {
     if (papel === "admin") exigir(typeof s === "string" && s.length >= 10 && s.length <= 200, "A senha da administração precisa ter ao menos 10 caracteres.");
     else {
@@ -1373,8 +1412,9 @@ function criarApp({ db, copias = null, demo = false, relogio = Date.now, site = 
 
   const rotas = [
     ["GET", "/api/estado", null, c => {
-      const { responsavel, contato, retencaoMeses } = config();
-      return { demo, configurar: semAdmin(), eu: c.eu ? publico(c.eu) : null, perfis: c.eu ? cadastros(c.eu).filter(u => !u.inativo_desde).map(publico) : [], hoje: hoje(), privacidade: { responsavel, contato, retencaoMeses },
+      const { responsavel, contato, retencaoMeses, pausa, pinInicial } = config();
+      return { demo, configurar: semAdmin(), eu: c.eu ? { ...publico(c.eu), master: ehMaster(c.eu), pode: c.eu.papel === "admin" ? poderes(c.eu) : undefined } : null,
+        pausa: c.eu && pausa.ativa ? pausa.recado : null, pinCpf: c.eu?.papel === "admin" && pinInicial === "cpf", perfis: c.eu ? cadastros(c.eu).filter(u => !u.inativo_desde).map(publico) : [], hoje: hoje(), privacidade: { responsavel, contato, retencaoMeses },
         termo: c.eu?.papel === "aluno" ? situacaoTermo(c.eu) : null,
         naoLidas: c.eu ? um(`SELECT COUNT(*) n FROM notificacoes WHERE lida=0 AND ${DA_PESSOA}`, c.eu.cpf, +(c.eu.papel === "admin")).n : 0 };
     }],
@@ -1406,6 +1446,13 @@ function criarApp({ db, copias = null, demo = false, relogio = Date.now, site = 
       abrirSessao(c, u);
       if (u.papel !== "aluno") registrar(u.id, "Entrou no sistema");
       return {};
+    }],
+    // A tela de entrada confere o CPF antes do PIN. O limite por conexão impede testar listas de CPFs; passou dele, a tela volta ao aviso geral.
+    ["POST", "/api/cpf", null, c => {
+      const cpf = String(c.b.cpf || "").replace(/\D/g, "").slice(0, 11);
+      if (!R.cpfValido(cpf)) return { cadastrado: false };
+      reservar("consulta:" + ipDe(c.req), 30);
+      return { cadastrado: !!um("SELECT 1 AS x FROM usuarios WHERE cpf=? AND inativo_desde IS NULL LIMIT 1", cpf) };
     }],
     ["POST", "/api/sair", "todos", c => { run("DELETE FROM sessoes WHERE token=?", c.token); cookie(c, "", 0); return {}; }],
     ["POST", "/api/perfil", "todos", c => {
@@ -1461,14 +1508,14 @@ function criarApp({ db, copias = null, demo = false, relogio = Date.now, site = 
 
     // --- Aluno ---
     ["GET", "/api/inicio", "aluno", c => {
-      const ctx = contexto(), { prazos } = config(), h = hoje(), proximos = [];
+      const ctx = contexto(), { prazos, pausa } = config(), h = hoje(), proximos = [];
       for (let d = R.somaDias(h, 1), i = 0; i < 90 && proximos.length < 5; i++, d = R.somaDias(d, 1))
-        if (R.diaSemana(d) % 6) proximos.push(diaDoAluno(c.eu, d, ctx, prazos));
-      return { agora: agora(), valido_ate: c.eu.valido_ate, hoje: diaDoAluno(c.eu, h, ctx, prazos), proximos };
+        if (R.diaSemana(d) % 6) proximos.push(diaDoAluno(c.eu, d, ctx, prazos, pausa));
+      return { agora: agora(), valido_ate: c.eu.valido_ate, hoje: diaDoAluno(c.eu, h, ctx, prazos, pausa), proximos, pausa: pausa.ativa ? pausa.recado : null };
     }],
     ["GET", "/api/agenda", "aluno", c => {
-      const ctx = contexto(), { prazos } = config();
-      return R.diasDoMes(mesValido(c.url.searchParams.get("mes"))).map(d => diaDoAluno(c.eu, d, ctx, prazos));
+      const ctx = contexto(), { prazos, pausa } = config();
+      return R.diasDoMes(mesValido(c.url.searchParams.get("mes"))).map(d => diaDoAluno(c.eu, d, ctx, prazos, pausa));
     }],
     ["POST", "/api/programar", "aluno", c => {
       const { op, repetir = "nao", ate } = c.b, o = Number.isInteger(op) && op !== R.A_CONFIRMAR && OPCOES[op], per = JSON.parse(c.eu.periodos);
@@ -1565,6 +1612,7 @@ function criarApp({ db, copias = null, demo = false, relogio = Date.now, site = 
     ["GET", "/api/admin/dia", "admin", c => movimentoDia(diaOk(c.url.searchParams.get("dia") || hoje()))],
     ["GET", "/api/admin/uso", "admin", c => uso(c.url.searchParams.get("de"), c.url.searchParams.get("ate"))],
     ["GET", "/api/admin/uso.csv", "admin", c => {
+      exigirPoder(c.eu, "relatorios");
       const r = uso(c.url.searchParams.get("de"), c.url.searchParams.get("ate"));
       const cel = v => { v = String(v ?? ""); return '"' + (/^[=+\-@\t\r]/.test(v) ? "'" + v : v).replaceAll('"', '""') + '"'; };
       const linhas = [["Período", `${R.dataBR(r.de)} a ${R.dataBR(r.ate)}`], [], ["Nome", "Instituição", "Categoria", "Idas programadas", "Voltas programadas", "Embarques", "Faltas"],
@@ -1576,23 +1624,74 @@ function criarApp({ db, copias = null, demo = false, relogio = Date.now, site = 
       c.res.setHeader("Content-Disposition", `attachment; filename="transporte-${r.de}-a-${r.ate}.csv"`);
       return "\uFEFF" + linhas.map(l => l.map(cel).join(";")).join("\r\n");
     }],
-    ["GET", "/api/admin/copias", "admin", () => copias ? copias.listar() : []],
-    ["POST", "/api/admin/copias", "admin", c => {
+    ["GET", "/api/admin/copias", "master", () => copias ? copias.listar() : []],
+    ["POST", "/api/admin/copias", "master", c => {
       exigir(copias, "As cópias não estão disponíveis.", 404);
-      copias.criar("manual");
+      copias.manter(copias.criar("manual"));
       registrar(c.eu.id, "Fez uma cópia de segurança");
       return copias.listar();
     }],
-    ["POST", "/api/admin/copias/restaurar", "admin", async c => {
+    ["POST", "/api/admin/copias/restaurar", "master", async c => {
       const alvo = copias?.listar().find(x => x.nome === c.b.nome);
       exigir(alvo, "Cópia não encontrada. Atualize a tela.", 404);
       reservar("restaura:" + c.eu.id, 5);
       exigir(await confere(String(c.b.senha || "").slice(0, 200), c.eu.hash), "Senha incorreta.", 403);
-      try { copias.criar("antes-de-restaurar"); copias.restaurar(alvo.nome); }
-      catch (e) { console.error(e); throw new Erro(409, /^Esta cópia/.test(e.message) ? e.message : "Não foi possível restaurar. Nada foi alterado."); }
+      const volta = copias.criar("antes-de-restaurar");
+      try { copias.restaurar(alvo.nome); copias.manter(volta); }
+      catch (e) { copias.apagar(volta); console.error(e); throw new Erro(409, /^Esta cópia/.test(e.message) ? e.message : "Não foi possível restaurar. Nada foi alterado."); }
       run("DELETE FROM tentativas WHERE chave=?", "restaura:" + c.eu.id);
       registrar(c.eu.id, "Restaurou uma cópia de segurança", null, `cópia de ${R.dataBR(alvo.quando.slice(0, 10))} às ${alvo.quando.slice(11)}`);
       cookie(c, "", 0);
+      return {};
+    }],
+    // Leva os dados de todos: pede a senha de novo e fica no registro.
+    ["POST", "/api/admin/copias/baixar", "master", async c => {
+      const alvo = copias?.listar().find(x => x.nome === c.b.nome);
+      exigir(alvo, "Cópia não encontrada. Atualize a tela.", 404);
+      reservar("restaura:" + c.eu.id, 5);
+      exigir(await confere(String(c.b.senha || "").slice(0, 200), c.eu.hash), "Senha incorreta.", 403);
+      run("DELETE FROM tentativas WHERE chave=?", "restaura:" + c.eu.id);
+      registrar(c.eu.id, "Baixou uma cópia de segurança", null, `cópia de ${R.dataBR(alvo.quando.slice(0, 10))} às ${alvo.quando.slice(11)}`);
+      return copias.ler(alvo.nome);
+    }],
+
+    // --- Só do Master: acessos e comando ---
+    ["GET", "/api/admin/acessos", "master", c => {
+      const l = new Map(), ordem = ["admin", "motorista", "aluno"];
+      for (const s of q("SELECT s.expira, u.id, u.nome, u.papel, u.instituicao FROM sessoes s JOIN usuarios u ON u.id=s.usuario WHERE s.expira>? ORDER BY s.expira DESC", relogio())) {
+        const x = l.get(s.id) || { id: s.id, nome: s.nome, papel: s.papel, instituicao: s.instituicao, master: s.id === c.eu.id, aparelhos: 0,
+          ate: new Date(Number(s.expira)).toLocaleString("sv-SE", { timeZone: "America/Fortaleza" }).slice(0, 16).replace(" ", "T") };
+        x.aparelhos++; l.set(s.id, x);
+      }
+      return [...l.values()].sort((a, b) => ordem.indexOf(a.papel) - ordem.indexOf(b.papel) || a.nome.localeCompare(b.nome, "pt-BR"));
+    }],
+    ["POST", "/api/admin/acessos/encerrar", "master", c => {
+      const u = pessoa(c.b.id);
+      exigir(u.id !== c.eu.id, "Para sair do seu acesso, use o botão Sair.");
+      run("DELETE FROM sessoes WHERE usuario=?", u.id);
+      registrar(c.eu.id, "Desconectou a pessoa", u.id);
+      return {};
+    }],
+    // Continua só o aparelho de quem pediu.
+    ["POST", "/api/admin/desconectar", "master", c => {
+      const quais = "token<>?";
+      const n = new Set(q(`SELECT usuario FROM sessoes WHERE ${quais} AND expira>?`, c.token, relogio()).map(x => x.usuario)).size;
+      run(`DELETE FROM sessoes WHERE ${quais}`, c.token);
+      registrar(c.eu.id, "Desconectou todos", null, n + (n === 1 ? " pessoa" : " pessoas"));
+      return { pessoas: n };
+    }],
+    ["POST", "/api/admin/master", "master", async c => {
+      const u = pessoa(c.b.id);
+      exigir(u.papel === "admin" && u.id !== c.eu.id, "Escolha outro administrador.");
+      exigir(!u.inativo_desde, "Este administrador está desativado.", 409);
+      exigir(!u.trocar, "Esta pessoa ainda não criou a própria senha. Peça que ela entre uma vez antes.", 409);
+      reservar("passa:" + c.eu.id, 5);
+      exigir(await confere(String(c.b.senha || "").slice(0, 200), c.eu.hash), "Senha incorreta.", 403);
+      run("DELETE FROM tentativas WHERE chave=?", "passa:" + c.eu.id);
+      transacao(db, () => {
+        run("INSERT INTO config(chave,valor) VALUES('master',?) ON CONFLICT(chave) DO UPDATE SET valor=excluded.valor", String(u.id));
+        registrar(c.eu.id, "Passou o Master", u.id);
+      });
       return {};
     }],
     // Inclusão pela administração: vale mesmo depois do prazo e só acrescenta ou troca o que foi escolhido.
@@ -1623,16 +1722,17 @@ function criarApp({ db, copias = null, demo = false, relogio = Date.now, site = 
       empurrar(ids);
       return {};
     }],
-    ["GET", "/api/admin/pessoas", "admin", () => q("SELECT * FROM usuarios ORDER BY nome COLLATE NOCASE").map(u => ({ ...publico(u), tel: u.tel,
+    ["GET", "/api/admin/pessoas", "admin", () => q("SELECT * FROM usuarios ORDER BY nome COLLATE NOCASE").map(u => ({ ...publico(u), master: ehMaster(u), tel: u.tel,
       cpf: `***.${u.cpf.slice(3, 6)}.${u.cpf.slice(6, 9)}-**`, inativo: u.inativo_desde,
       termo: u.papel === "aluno" && termo().texto ? (({ pendente, em }) => ({ pendente, em }))(situacaoTermo(u)) : null }))],
     ["POST", "/api/admin/pessoas", "admin", async c => {
       const papel = c.b.papel;
       exigir(["aluno", "motorista", "admin"].includes(papel), "Escolha o tipo de acesso.");
+      soMaster(c.eu, { papel });
       const cpf = String(c.b.cpf || "").replace(/\D/g, "");
       exigir(R.cpfValido(cpf), "CPF inválido. Confira os números.");
       const valido = papel === "aluno" && c.b.valido_ate ? validade(c.b.valido_ate) : null;
-      const d = dadosPessoa(c.b, papel), padrao = papel !== "admin", pin = padrao ? pinPadrao(cpf) : novoPin(), hash = await gerarHash(pin);
+      const d = dadosPessoa(c.b, papel), padrao = pinPeloCpf(papel), pin = padrao ? pinPadrao(cpf) : novoPin(), hash = await gerarHash(pin);
       const outros = cadastros({ cpf, papel }), ja = outros[0];
       exigir(!outros.some(u => u.papel === papel && u.instituicao === d.instituicao), papel === "aluno"
         ? `Este CPF já está cadastrado em ${d.instituicao}. Escolha outra instituição ou edite o cadastro existente.` : "Este CPF já tem esse tipo de acesso.", 409);
@@ -1642,7 +1742,9 @@ function criarApp({ db, copias = null, demo = false, relogio = Date.now, site = 
       return { id, padrao: padrao && !ja, pin: ja || padrao ? null : pin };
     }],
     ["PUT", "/api/admin/pessoas/:id", "admin", c => {
-      const u = pessoa(c.id), d = dadosPessoa(c.b, u.papel);
+      const u = pessoa(c.id);
+      soMaster(c.eu, u);
+      const d = dadosPessoa(c.b, u.papel);
       exigir(u.papel !== "aluno" || !cadastros(u).some(x => x.id !== u.id && x.papel === "aluno" && x.instituicao === d.instituicao), `Este CPF já tem outro cadastro em ${d.instituicao}.`, 409);
       const novos = transacao(db, () => {
         run("UPDATE usuarios SET nome=?,tel=?,instituicao=?,categoria=?,periodos=?,per_ida=?,per_volta=? WHERE id=?",
@@ -1657,6 +1759,7 @@ function criarApp({ db, copias = null, demo = false, relogio = Date.now, site = 
     }],
     // Renovação presencial: só a administração muda a validade.
     ["POST", "/api/admin/pessoas/:id/renovar", "admin", c => {
+      exigirPoder(c.eu, "renovar");
       const u = pessoa(c.id), ate = c.b.ate ? validade(c.b.ate) : null;
       exigir(u.papel === "aluno", "Só alunos e estagiários têm validade.");
       if (ate === u.valido_ate) return { avisados: 0 };
@@ -1679,22 +1782,25 @@ function criarApp({ db, copias = null, demo = false, relogio = Date.now, site = 
     ["POST", "/api/admin/pessoas/:id/pin", "admin", async c => {
       const u = pessoa(c.id);
       exigir(u.id !== c.eu.id, "Troque a sua própria senha na tela Conta.");
-      const padrao = u.papel !== "admin", pin = padrao ? pinPadrao(u.cpf) : novoPin(), hash = await gerarHash(pin);
+      soMaster(c.eu, u);
+      const padrao = pinPeloCpf(u.papel), pin = padrao ? pinPadrao(u.cpf) : novoPin(), hash = await gerarHash(pin);
       paraCada(u, "UPDATE usuarios SET hash=?, trocar=1 WHERE id=?", hash);
       paraCada(u, "DELETE FROM sessoes WHERE usuario=?");
       run("DELETE FROM tentativas WHERE chave=?", "cpf:" + u.cpf);
-      registrar(c.eu.id, padrao ? "Voltou o PIN para o padrão" : "Gerou nova senha provisória", u.id);
+      registrar(c.eu.id, padrao ? "Voltou o PIN para o padrão" : u.papel === "admin" ? "Gerou nova senha provisória" : "Gerou novo PIN provisório", u.id);
       return { padrao, pin: padrao ? null : pin };
     }],
     ["POST", "/api/admin/pessoas/desativar", "admin", c => {
       const l = escolhidas(c.b.ids).filter(u => !u.inativo_desde);
       exigir(!l.some(u => u.id === c.eu.id), "Você não pode desativar o próprio acesso.");
+      soMaster(c.eu, ...l);
       transacao(db, () => { for (const u of l) desativar(c.eu.id, u); });
       return { desativados: l.length };
     }],
     ["POST", "/api/admin/pessoas/:id/ativo", "admin", c => {
       const u = pessoa(c.id);
       exigir(u.id !== c.eu.id, "Você não pode desativar o próprio acesso.");
+      soMaster(c.eu, u);
       transacao(db, () => {
         if (!c.b.ativo) return desativar(c.eu.id, u);
         run("UPDATE usuarios SET inativo_desde=NULL WHERE id=?", u.id);
@@ -1703,8 +1809,10 @@ function criarApp({ db, copias = null, demo = false, relogio = Date.now, site = 
       return {};
     }],
     ["DELETE", "/api/admin/pessoas/:id", "admin", c => {
+      exigirPoder(c.eu, "excluir");
       const u = pessoa(c.id);
       exigir(u.id !== c.eu.id, "Você não pode excluir o próprio acesso.");
+      soMaster(c.eu, u);
       transacao(db, () => {
         run("DELETE FROM tentativas WHERE chave=?", "cpf:" + u.cpf);
         run("DELETE FROM usuarios WHERE id=?", u.id);
@@ -1720,6 +1828,7 @@ function criarApp({ db, copias = null, demo = false, relogio = Date.now, site = 
     }],
     ["GET", "/api/admin/bloqueios", "admin", () => q("SELECT * FROM bloqueios ORDER BY de DESC")],
     ["POST", "/api/admin/bloqueios", "admin", c => {
+      exigirPoder(c.eu, "bloquear");
       const de = diaOk(c.b.de), ate = diaOk(c.b.ate || de), motivo = texto(c.b.motivo, 120, "motivo");
       exigir(ate >= de, "A data final deve ser igual ou posterior à inicial.");
       exigir(ate <= R.somaDias(de, 366), "Bloqueie no máximo um ano por vez.");
@@ -1748,6 +1857,7 @@ function criarApp({ db, copias = null, demo = false, relogio = Date.now, site = 
       return R.chavesFeriado(aj).map(x => R.proximaOcorrencia(x, hoje(), aj)).filter(o => o && (o.ativo || !o.proprio || o.unico)).sort((a, b) => a.de < b.de ? -1 : 1);
     }],
     ["PUT", "/api/admin/feriados", "admin", c => {
+      exigirPoder(c.eu, "bloquear");
       const { chave, ano, todos, ativo } = c.b, h = hoje(), aj = ajustes(), o = R.chavesFeriado(aj).includes(chave) && R.proximaOcorrencia(chave, h, aj);
       exigir(o, "Feriado não encontrado.", 404);
       exigir(o.ano === ano, "A lista mudou. Atualize a tela.", 409);
@@ -1773,6 +1883,7 @@ function criarApp({ db, copias = null, demo = false, relogio = Date.now, site = 
       return { avisados: ids.length };
     }],
     ["PUT", "/api/admin/bloqueios/:id", "admin", c => {
+      exigirPoder(c.eu, "bloquear");
       const b = um("SELECT * FROM bloqueios WHERE id=?", +c.id), h = hoje();
       exigir(b, "Bloqueio não encontrado.", 404);
       exigir(b.ate >= h, "Este bloqueio já terminou e não pode ser alterado.");
@@ -1796,6 +1907,7 @@ function criarApp({ db, copias = null, demo = false, relogio = Date.now, site = 
       return { avisados: ids.length };
     }],
     ["DELETE", "/api/admin/bloqueios/:id", "admin", c => {
+      exigirPoder(c.eu, "bloquear");
       const b = um("SELECT * FROM bloqueios WHERE id=?", +c.id);
       exigir(b, "Bloqueio não encontrado.", 404);
       const ids = transacao(db, () => {
@@ -1810,6 +1922,7 @@ function criarApp({ db, copias = null, demo = false, relogio = Date.now, site = 
     }],
     ["GET", "/api/admin/comunicados", "admin", () => q("SELECT * FROM comunicados ORDER BY id DESC LIMIT 100")],
     ["POST", "/api/admin/comunicados", "admin", c => {
+      exigirPoder(c.eu, "avisar");
       const titulo = texto(c.b.titulo, 100, "título"), corpo = texto(c.b.texto, 2000, "mensagem");
       const quem = c.b.ids ? new Set(escolhidas(c.b.ids).map(u => u.id)) : null, dest = quem ? "Pessoas escolhidas" : c.b.dest;
       exigir(quem || ["Todos", ...TURNOS, "Alunos", "Estagiários"].includes(dest), "Escolha os destinatários.");
@@ -1823,9 +1936,10 @@ function criarApp({ db, copias = null, demo = false, relogio = Date.now, site = 
       empurrar(ids);
       return { enviados: ids.length };
     }],
-    ["GET", "/api/admin/config", "admin", () => ({ ...config(), termo: termo().texto, modeloTermo: MODELO_TERMO })],
-    ["PUT", "/api/admin/config", "admin", c => {
-      const b = c.b, n = { prazos: {} };
+    ["GET", "/api/admin/config", "master", () => ({ ...config(), termo: termo().texto, modeloTermo: MODELO_TERMO })],
+    ["PUT", "/api/admin/config", "master", c => {
+      const b = c.b, n = { prazos: {} }, atual = config();
+      b.prazos ??= atual.prazos; // o que a tela não envia continua como está
       for (const t of TURNOS) {
         n.prazos[t] = {};
         for (const d of DIRECOES) {
@@ -1834,23 +1948,58 @@ function criarApp({ db, copias = null, demo = false, relogio = Date.now, site = 
           n.prazos[t][d] = { hora: p.hora, vespera: p.vespera };
         }
       }
+      b.retencaoMeses ??= atual.retencaoMeses;
       exigir(Number.isInteger(b.retencaoMeses) && b.retencaoMeses >= 3 && b.retencaoMeses <= 60, "A guarda dos dados deve ficar entre 3 e 60 meses.");
       n.retencaoMeses = b.retencaoMeses;
-      n.responsavel = texto(b.responsavel, 120, "responsável pelos dados");
-      n.contato = texto(b.contato, 120, "contato do responsável");
+      const antes = atual.acesso, dado = b.acesso ?? antes;
+      n.acesso = {};
+      for (const [papel, nome, dias] of [["admin", "administrador", 30], ["motorista", "motorista", 30], ["aluno", "aluno", 90]]) {
+        exigir(Number.isInteger(dado[papel]) && dado[papel] >= 1 && dado[papel] <= dias * 24, `O tempo do ${nome} deve ficar entre 1 hora e ${dias} dias.`);
+        n.acesso[papel] = dado[papel];
+      }
+      n.permissoes = Object.fromEntries(PODERES.map(x => {
+        const p = (b.permissoes ?? atual.permissoes)[x];
+        exigir(typeof p === "boolean", "Diga o que o administrador pode fazer.");
+        return [x, p];
+      }));
+      n.pinInicial = b.pinInicial ?? atual.pinInicial;
+      exigir(["sorteado", "cpf"].includes(n.pinInicial), "Escolha o PIN inicial.");
+      const pausa = b.pausa ?? atual.pausa;
+      exigir(typeof pausa.ativa === "boolean" && typeof pausa.recado === "string" && pausa.recado.length <= 300, "O recado da pausa pode ter até 300 caracteres.");
+      n.pausa = { ativa: pausa.ativa, recado: pausa.recado.trim() };
+      exigir(!n.pausa.ativa || n.pausa.recado, "Escreva o recado que os alunos vão ver durante a pausa.");
+      n.responsavel = b.responsavel === undefined ? atual.responsavel : texto(b.responsavel, 120, "responsável pelos dados");
+      n.contato = b.contato === undefined ? atual.contato : texto(b.contato, 120, "contato do responsável");
       const novo = typeof b.termo === "string" ? b.termo.trim() : termo().texto;
       exigir(novo.length <= 6000, "Termo: use no máximo 6000 caracteres.");
       transacao(db, () => {
         gravarConfig(db, "geral", n);
-        registrar(c.eu.id, "Alterou os ajustes");
+        // Tempo menor vale também para quem já está conectado; tempo maior, só na próxima entrada.
+        for (const papel in n.acesso) if (n.acesso[papel] < antes[papel]) {
+          const ate = relogio() + n.acesso[papel] * 36e5;
+          run("UPDATE sessoes SET expira=? WHERE expira>? AND usuario IN (SELECT id FROM usuarios WHERE papel=?)", ate, ate, papel);
+        }
+        registrar(c.eu.id, "Alterou os ajustes", null, Object.entries({ prazos: "prazos", acesso: "tempo para desconectar", permissoes: "permissões do administrador", pinInicial: "PIN inicial", pausa: n.pausa.ativa ? "pausa ligada" : "pausa desligada", retencaoMeses: "limpeza dos registros", toleranciaRastreio: "rastreamento" }).filter(([k]) => JSON.stringify(n[k]) !== JSON.stringify(atual[k])).map(x => x[1]).join(", ") || null);
         if (novo === termo().texto) return;
         const v = run("INSERT INTO termos(texto,criado) VALUES(?,?)", novo, agora()).lastInsertRowid;
         registrar(c.eu.id, novo ? "Publicou o termo de responsabilidade" : "Retirou o termo de responsabilidade", null, "versão " + v);
       });
       return {};
     }],
-    ["GET", "/api/admin/auditoria", "admin", () => q(`SELECT a.quando, a.acao, a.detalhe, a.alvo, q.nome quem, x.nome alvoNome FROM auditoria a
-      LEFT JOIN usuarios q ON q.id=a.quem LEFT JOIN usuarios x ON x.id=a.alvo ORDER BY a.id DESC LIMIT 100`)],
+    // Cem por vez, das mais novas para as mais antigas. O nome vale para quem fez e para quem recebeu a ação.
+    ["GET", "/api/admin/auditoria", "master", c => {
+      const g = x => c.url.searchParams.get(x) || "", de = g("de") && diaOk(g("de")), ate = g("ate") && diaOk(g("ate")), sa = t => t.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase(), nome = sa(g("nome").trim());
+      let filtro = "", ids = [];
+      if (nome) {
+        ids = q("SELECT id, nome FROM usuarios").filter(u => sa(u.nome).includes(nome)).map(u => u.id);
+        if (!ids.length) return [];
+        exigir(ids.length <= 500, "Muitas pessoas com esse nome. Digite mais letras.");
+        const s = ids.map(() => "?").join(",");
+        filtro = `AND (a.quem IN (${s}) OR a.alvo IN (${s}))`;
+      }
+      return q(`SELECT a.id, a.quando, a.acao, a.detalhe, a.alvo, q.nome quem, x.nome alvoNome FROM auditoria a
+        LEFT JOIN usuarios q ON q.id=a.quem LEFT JOIN usuarios x ON x.id=a.alvo WHERE a.id<? AND a.quando>=? AND a.quando<=? ${filtro} ORDER BY a.id DESC LIMIT 100`, Number(g("antes")) || 2147483647, de, (ate || "9999") + "T99", ...ids, ...ids);
+    }],
   ].map(([m, p, papel, fn]) => ({ m, re: new RegExp("^" + p.replaceAll(".", "\\.").replace(":id", "(\\d+)") + "$"), papel, fn }));
 
   // --- Rotina periódica: lembretes, limpeza por prazo de guarda ---
@@ -1867,6 +2016,7 @@ function criarApp({ db, copias = null, demo = false, relogio = Date.now, site = 
           : h >= R.somaDias(u.valido_ate, -30) ? ["30", "Renove seu cadastro", `O cadastro em ${u.instituicao} vale até ${fim}. ${como}`] : null;
         if (caso) avisar.push(...notificar([u.id], caso[1], caso[2], `validade-${u.valido_ate}-${caso[0]}`));
       }
+      if (cfg.pausa.ativa) continue; // sem lembrete do que não dá para responder
       for (const d of [h, R.somaDias(h, 1)]) {
         if (vencidoEm(u, d)) continue;
         const r = R.resolver(u.id, d, ctx);
@@ -1928,8 +2078,9 @@ function criarApp({ db, copias = null, demo = false, relogio = Date.now, site = 
       }
       if (r.papel) {
         exigir(c.eu, "Sua sessão terminou. Entre de novo.", 401);
-        exigir(r.papel === "todos" || r.papel.split(" ").includes(c.eu.papel), "Seu acesso não permite esta ação.", 403);
+        exigir(r.papel === "todos" || r.papel.split(" ").includes(c.eu.papel) || r.papel === "master" && c.eu.papel === "admin", "Seu acesso não permite esta ação.", 403);
         exigir(!c.eu.trocar || ["/api/trocar-pin", "/api/sair"].includes(url.pathname), "Crie seu novo PIN antes de continuar.", 403);
+        exigir(r.papel !== "master" || ehMaster(c.eu), "Só o Master acessa os Ajustes.", 403);
         exigir(c.eu.papel !== "aluno" || ["/api/termo", "/api/trocar-pin", "/api/sair", "/api/perfil", "/api/meus-dados", "/api/push/remover"].includes(url.pathname) || !situacaoTermo(c.eu).pendente,
           "Leia e aceite o termo de responsabilidade para continuar.", 428);
       }
@@ -1962,8 +2113,8 @@ const hPin = await gerarHash("482915"), hAdm = await gerarHash("demonstracao");
 const add = (papel, nome, n, hash, inst, cat, per, desde = inicio) => Number(db.prepare(
   "INSERT INTO usuarios(papel,nome,cpf,tel,instituicao,categoria,periodos,per_ida,per_volta,hash,trocar,criado_em,ciencia_em) VALUES(?,?,?,?,?,?,?,?,?,?,0,?,?)")
   .run(papel, nome, cpf(n), "84900000000", inst || null, cat || null, JSON.stringify(per || []), per?.[0] || null, per?.at(-1) || null, hash, desde, desde).lastInsertRowid);
-add("admin", "Administração Demo", 100200300, hAdm);
-add("motorista", "Motorista Demo", 100200301, hPin);
+add("admin", "Master Demo", 100200300, hAdm);
+add("motorista", "Motorista Demo", 100200301, hPin); add("admin", "Administrador Demo", 100200302, hAdm);
 const anaIfrn = add("aluno", "Ana Exemplo", 100200310, hPin, "IFRN", "Aluno", ["Noite"]);
 const nomes = ["Ana Exemplo", "Bruno Exemplo", "Carla Exemplo", "Davi Exemplo", "Elisa Exemplo", "Fábio Exemplo", "Gabi Exemplo", "Hugo Exemplo",
   ..."Igor Joana Kleber Lara Mateus Nina Otávio Paula Rafael Sara Tales Úrsula Vitor Yara Alice Breno Cecília Diego Ester Felipe Glória Heitor Isis João Karina Luan Marina Nilo".split(" ").map(n => n + " Exemplo")];
@@ -2010,6 +2161,9 @@ db.prepare("INSERT OR IGNORE INTO notificacoes(usuario,titulo,corpo,criada,chave
   .run(anaIfrn, "Programe seu transporte", `Você ainda não informou se vai no ônibus em ${dm}. Responda até ${dm} às 14:00.`, hoje + "T08:00", "lembrete-ida-" + amanha);
 
 copias.criar("diaria");
+for (const [u, dias] of [[2, .4], [3, .3], [4, 21], [5, 12], [7, 28], [8, 3]]) db.prepare("INSERT INTO sessoes VALUES(?,?,?)").run("demo" + u, u, Date.now() + dias * 864e5);
+for (const [d, h, quem, acao, alvo, det] of [[-9, "08:10", 1, "Entrou no sistema", null, null], [-9, "08:24", 1, "Cadastrou aluno", 9, null], [-6, "14:02", 3, "Entrou no sistema", null, null], [-6, "14:15", 3, "Editou o cadastro", 7, null], [-2, "06:41", 2, "Avisou atraso", null, "ida, Manhã: cerca de 15 minutos"], [-1, "16:30", 3, "Publicou comunicado", null, "Todos"], [0, "07:55", 3, "Alterou a validade do cadastro", 6, "sem validade para 30/06/2027"]])
+  db.prepare("INSERT INTO auditoria(quando,quem,acao,alvo,detalhe) VALUES(?,?,?,?,?)").run(somaDias(hoje, d) + "T" + h, quem, acao, alvo, det);
 let sessao = "";
 async function pedir(url, o = {}) {
   let status = 200, corpo = "";
@@ -2111,7 +2265,7 @@ async function pedirTudo(u, o = {}) {
     catch (e) { return Response.json({ erro: e.message }, { status: e.status || 500 }); }
   }
   if (u !== "/api/admin/config") return pedir(u, o);
-  if (o.method === "PUT") { const r = await pedir(u, o); if (r.ok) tolerancia = JSON.parse(o.body).toleranciaRastreio; return r; }
+  if (o.method === "PUT") { const r = await pedir(u, o); if (r.ok) tolerancia = JSON.parse(o.body).toleranciaRastreio ?? tolerancia; return r; }
   return Response.json({ ...await json(u), toleranciaRastreio: tolerancia });
 }
 return { pedir: pedirTudo, CHAVE, cpf: n => cpf(100200300 + n), T: db, PASSO: ONIBUS.PASSO, geolocation: ONIBUS.geolocation };
@@ -2366,7 +2520,11 @@ const $ = s => document.querySelector(s), app = $("#app"), folha = $("#folha");
 const S = ["domingo", "segunda", "terça", "quarta", "quinta", "sexta", "sábado"];
 const M = "janeiro fevereiro março abril maio junho julho agosto setembro outubro novembro dezembro".split(" ");
 const T = ["Manhã", "Tarde", "Noite"], OP = ["Ida e volta", "Só ida", "Só volta", "Não vou", "Vou na ida; confirmo a volta depois"];
-const PAPEL = { aluno: "Aluno ou estagiário", motorista: "Motorista", admin: "Administração" };
+const PAPEL = { aluno: "Aluno ou estagiário", motorista: "Motorista", admin: "Administrador" };
+// Quem esta pessoa não pode alterar: o próprio acesso e, para quem não é o Master, os outros administradores.
+const papelDe = p => p.master ? "Master" : PAPEL[p.papel], fixo = p => p.id === est.eu.id || p.papel === "admin" && !est.eu.master;
+// O que o Master liberou para os administradores. O servidor confere de novo.
+const pode = x => est.eu.pode?.[x] !== false, menuDe = e => e.papel === "admin" && !e.master ? "administrador" : e.papel;
 const esc = t => String(t ?? "").replace(/[&<>"']/g, c => "&#" + c.charCodeAt(0) + ";");
 const dt = d => new Date(d + "T12:00:00Z");
 const soma = (d, n) => { const x = dt(d); x.setUTCDate(x.getUTCDate() + n); return x.toISOString().slice(0, 10); };
@@ -2390,7 +2548,7 @@ async function pedir(m, u, b) {
   return r;
 }
 let est = {}, tela = "", dados = {}, sel = new Set();
-const v = { dia: "", mes: "", aba: "dia", traj: "Todos", turno: "Todos", busca: "", fTurno: "Todos", fInst: "Todas", inativos: false, renovar: false, ord: "nome", desc: false, varios: false, per: "6", rde: "", rate: "", nomes: false };
+const v = { dia: "", mes: "", aba: "dia", traj: "Todos", turno: "Todos", busca: "", fTurno: "Todos", fInst: "Todas", inativos: false, renovar: false, ord: "nome", desc: false, varios: false, per: "6", rde: "", rate: "", nomes: false, ajuste: "regras" };
 
 async function api(m, u, b) {
   let r;
@@ -2441,6 +2599,7 @@ CHEIO.embarque = CHEIO.movimentacao = CHEIO.onibus;
 ICO.rastreio = '<path d="M12 21.5s7-6.2 7-11.7A7 7 0 0 0 5 9.8c0 5.5 7 11.7 7 11.7z"/><circle cx="12" cy="9.8" r="2.5"/>';
 const opts = (l, x) => l.map(o => Array.isArray(o) ? `<option value="${esc(o[0])}" ${o[0] === x ? "selected" : ""}>${esc(o[1])}</option>` : `<option ${o === x ? "selected" : ""}>${esc(o)}</option>`).join("");
 const campoSel = (n, r, l, x, extra = "") => `<label>${r}<select name="${n}" ${extra}>${opts(l, x)}</select></label>`;
+const fichas = (n, l, x, extra = "", tipo = "radio") => `<div class="fichas">${l.map(([a, t]) => `<label class="ficha"><input type="${tipo}" name="${n}" value="${esc(a)}" ${[].concat(x).includes(a) ? "checked" : ""} ${extra}>${esc(t)}</label>`).join("")}</div>`;
 const btn = (a, t, d = "", c = "sec") => `<button type="button" class="${c}" data-a="${a}" ${d}>${t}</button>`;
 // Tela sem conteúdo: o ônibus da marca com uma frase.
 const onibusMarca = '<svg class="onibus-marca" viewBox="80 60 352 384" aria-hidden="true"><path fill="currentColor" d="M148 366H178A22 22 0 0 1 200 388V416A22 22 0 0 1 178 438H148A22 22 0 0 1 126 416V388A22 22 0 0 1 148 366ZM334 366H364A22 22 0 0 1 386 388V416A22 22 0 0 1 364 438H334A22 22 0 0 1 312 416V388A22 22 0 0 1 334 366Z"/><path d="M166 66H346A86 86 0 0 1 432 152V316A86 86 0 0 1 346 402H166A86 86 0 0 1 80 316V152A86 86 0 0 1 166 66Z" fill="#f0b41c"/><path d="M158 130H354A28 28 0 0 1 382 158V206A28 28 0 0 1 354 234H290V330A22 22 0 0 1 268 352H244A22 22 0 0 1 222 330V234H158A28 28 0 0 1 130 206V158A28 28 0 0 1 158 130Z" fill="#0b477d"/><path d="M135 310A29 29 0 1 0 193 310A29 29 0 1 0 135 310ZM319 310A29 29 0 1 0 377 310A29 29 0 1 0 319 310Z" fill="#fff"/></svg>';
@@ -2547,7 +2706,7 @@ function prazo(d) {
   if (d.prazoIda === d.prazoVolta) return d.prazoIda > est.agora ? "Altere até " + t(d.prazoIda) : "Prazo para alterar encerrado";
   return `Prazo: ida ${t(d.prazoIda)}; volta ${t(d.prazoVolta)}`;
 }
-const nomePerfil = p => p.papel === "aluno" ? `${p.categoria}, ${p.instituicao}` : PAPEL[p.papel];
+const nomePerfil = p => p.papel === "aluno" ? `${p.categoria}, ${p.instituicao}` : papelDe(p);
 const perfis = uso => (est.perfis || []).map(p => `<button type="button" class="op" data-a="perfil" data-id="${p.id}" ${p.id === est.eu.id ? 'aria-current="true"' : ""}>${esc(nomePerfil(p))}${uso && p.id === est.eu.id ? " (em uso)" : ""}</button>`).join("");
 const privacidade = () => {
   const p = est.privacidade;
@@ -2555,7 +2714,7 @@ const privacidade = () => {
   <p>A administração vê seu cadastro e sua programação. O motorista vê somente nome, instituição e categoria de quem vai viajar.</p>
   <p>Os registros são apagados após ${p.retencaoMeses} meses. Você pode baixar seus dados na tela Conta e pedir correção ou exclusão.</p>
   <p>Enquanto o motorista transmite a volta, a localização do ônibus aparece só para quem está na lista dela e para a administração. Guardamos apenas a última posição, apagada quando a viagem é encerrada.</p>
-  <p>Responsável pelos dados: ${esc(p.responsavel || "ainda não informado pela administração")}. Contato: ${esc(p.contato || "procure a administração")}.</p></div>`;
+  <p>Responsável pelos dados: ${esc(p.responsavel || "Sec. de Educação")}. Contato: ${esc(p.contato || "procure a Sec. de Educação")}.</p></div>`;
 };
 const campoPin = (id, r, ac, at) => `<label for="${id}">${r}</label><div class="olho"><input id="${id}" name="${id}" type="password" autocomplete="${ac}" required ${at}><button type="button" data-a="ver" aria-pressed="false" aria-label="Mostrar o que foi digitado" title="Mostrar">${svg(OLHO)}</button></div>`;
 const formPin = primeiro => { const adm = est.eu.papel === "admin", at = adm ? 'maxlength="200"' : 'inputmode="numeric" maxlength="6" data-num', n = adm ? "senha" : "PIN";
@@ -2667,7 +2826,7 @@ const ESTRADA = `<svg class="estrada cel" viewBox="0 0 390 366" preserveAspectRa
 const comGente = d => T.flatMap(t => ["ida", "volta"].filter(x => d[t][x].length).map(x => [t + "." + x, `${x === "ida" ? "Ida" : "Volta"}, ${t} (${pl(d[t][x].length, "passageiro", "passageiros")})`]));
 const btnAtraso = d => d.dia === est.hoje && !d.motivo && comGente(d.viagens).length ? btn("atraso", "Avisar atraso", "", "bot") : "";
 const ABAS = [["dia", "Dia"], ["calendario", "Calendário"], ["painel", "Painel"], ["relatorio", "Relatório"]];
-const abas = () => `<div class="abas quatro nao-papel">${ABAS.map(x => `<button data-a="aba" data-v="${x[0]}" aria-pressed="${v.aba === x[0]}">${x[1]}</button>`).join("")}</div>`;
+const abas = () => `<div class="abas quatro nao-papel">${ABAS.filter(x => x[0] !== "relatorio" || pode("relatorios")).map(x => `<button data-a="aba" data-v="${x[0]}" aria-pressed="${v.aba === x[0]}">${x[1]}</button>`).join("")}</div>`;
 const num = (n, c = 0) => n.toLocaleString("pt-BR", { maximumFractionDigits: c });
 const pct = (a, b) => b ? Math.round(a / b * 100) + "%" : "–";
 const fimDoMes = m => { const x = dt(m + "-01"); x.setUTCMonth(x.getUTCMonth() + 1); x.setUTCDate(0); return x.toISOString().slice(0, 10); };
@@ -2736,7 +2895,13 @@ const VIAGENS = {
     <div class="assina"><div>Responsável pelo transporte</div><div>Visto</div></div><p class="nota">Emitido em ${br(r.emitido)} por ${esc(est.eu.nome)}.</p></article></main>`;
   },
 };
-const linhasCopias = l => l.map(c => `<div class="ln"><span>${br(c.quando)}<small>${c.tipo}</small></span>${btn("restaurar", "Restaurar", `data-n="${esc(c.nome)}" data-q="${br(c.quando)}" aria-label="Restaurar a cópia de ${br(c.quando)}"`)}</div>`).join("") || "Nenhuma cópia ainda.";
+const linhasCopias = l => l.map(c => `<div class="ln"><span>${br(c.quando)}<small>${c.tipo}</small></span><div class="acs">${btn("baixarcopia", "Baixar", `data-n="${esc(c.nome)}" data-q="${br(c.quando)}" aria-label="Baixar a cópia de ${br(c.quando)}"`)}${btn("restaurar", "Restaurar", `data-n="${esc(c.nome)}" data-q="${br(c.quando)}" aria-label="Restaurar a cópia de ${br(c.quando)}"`)}</div></div>`).join("") || "Nenhuma cópia ainda.";
+const linhasRegistro = l => l.map(x => `<div class="ln"><span>${esc(x.acao)}${x.alvo ? ": " + esc(x.alvoNome || "pessoa excluída nº " + x.alvo) : ""}<small>${br(x.quando)}, ${esc(x.quem || "acesso excluído")}${x.detalhe ? ", " + esc(x.detalhe) : ""}</small></span></div>`).join("");
+const maisRegistro = l => l.length === 100 ? btn("maisregistro", "Ver mais antigas", `data-antes="${l.at(-1).id}"`, "bot") : "";
+const buscaRegistro = (antes = "") => { const f = $("[data-f=registro]"); return api("GET", "/api/admin/auditoria?" + new URLSearchParams({ nome: f.nome.value.trim(), de: f.de.value, ate: f.ate.value, antes })); };
+const linhasAcessos = l => l.map(p => `<div class="ln"><span>${esc(p.nome)}<small>${papelDe(p)}${p.instituicao ? ", " + esc(p.instituicao) : ""}${p.aparelhos > 1 ? `, ${p.aparelhos} aparelhos` : ""}, até ${br(p.ate)}</small></span>${p.id === est.eu.id ? "<small>você</small>" : btn("desconectar", "Desconectar", `data-id="${p.id}" data-nome="${esc(p.nome)}" aria-label="Desconectar ${esc(p.nome)}"`)}</div>`).join("");
+const campoSenha = () => `<label>Sua senha atual${est.demo ? " (nesta demonstração: demonstracao)" : ""}<input name="senha" type="password" autocomplete="current-password" maxlength="200" required></label>`;
+const PODERES = [["excluir", "Excluir pessoas"], ["renovar", "Renovar cadastros"], ["bloquear", "Bloquear datas e alterar feriados"], ["avisar", "Enviar avisos aos alunos"], ["relatorios", "Baixar e imprimir relatórios"]];
 // ---------- Rastreamento ----------
 const nomeViagem = x => `${x.dir === "ida" ? "Ida" : "Volta"}, ${x.turno}`;
 const horaMs = ms => new Date(ms).toLocaleTimeString("pt-BR", { timeZone: "America/Fortaleza" });
@@ -2829,7 +2994,7 @@ function ligarMapa() {
   m.pronto.catch(e => { if (mapa === m) info.innerHTML = `<p>${esc(e.message)}</p>${btn("ir", "Tentar de novo", 'data-v="onibus"', "bot")}`; });
 }
 
-const CONTAS = [[10, "agenda", "Aluno", "Ana: programa ida e volta e vê o ônibus no mapa"], [1, "embarque", "Motorista", "Vê a lista, marca a presença e transmite a volta"], [0, "ajustes", "Master", "Cadastros, bloqueios, relatório e mapa"]];
+const CONTAS = [[10, "agenda", "Aluno", "Ana: programa ida e volta e vê o ônibus no mapa"], [1, "embarque", "Motorista", "Vê a lista, marca a presença e transmite a volta"], [0, "ajustes", "Master", "Faz tudo e é o único que cria administradores"], [2, "conta", "Administrador", "Cuida de viagens, alunos e motoristas"]];
 const CASOS = [[16, "Primeiro acesso", "Gabi cria o próprio PIN"], [11, "Termo de responsabilidade", "Bruno ainda precisa aceitar"], [13, "Cadastro vencendo", "Davi vê o aviso de renovação"], [14, "Cadastro vencido", "Elisa não consegue programar"]];
 const escolhida = d => { const t = T.flatMap(t => ["ida", "volta"].map(x => [t, x])); return t.find(([t, x]) => v.turno === t && v.traj.toLowerCase() === x) || t.find(([t, x]) => d.viagens[t][x].length) || t[0]; };
 const quadro = (d, total) => { const [et, ex] = escolhida(d); return `<div class="quadro ${total ? "com-total" : ""}" role="group" aria-label="Escolha a viagem"><span></span>${T.map(t => `<span>${t}</span>`).join("")}${total ? "<span>Total</span>" : ""}${["ida", "volta"].map(x => `<span class="q-l">${x === "ida" ? "Ida" : "Volta"}</span>${T.map(t => `<button type="button" data-a="quadro" data-t="${t}" data-x="${x === "ida" ? "Ida" : "Volta"}" aria-pressed="${t === et && x === ex}" aria-label="${x}, ${t}: ${pl(d.viagens[t][x].length, "passageiro", "passageiros")}">${d.viagens[t][x].length}</button>`).join("")}${total ? `<b class="tot">${T.reduce((s, t) => s + d.viagens[t][x].length, 0)}</b>` : ""}`).join("")}</div>`; };
@@ -2850,8 +3015,8 @@ const TELAS = {
   entrar: async () => `<div class="capa">${ESTRADA}${modoEntrada()}<h1>${MARCA_V}</h1>${LOGO}</div><main class="entrada"><div class="bx"><h2>Escolha como entrar</h2><p class="nota esq">Demonstração com dados fictícios. Tudo volta ao início quando você fecha.</p>
     ${CONTAS.map(x => `<button type="button" class="op conta" data-a="conta" data-n="${x[0]}">${svg(ICO[x[1]])}<span><b>${x[2]}</b><small>${x[3]}</small></span></button>`).join("")}
     <details><summary>Outras situações de aluno</summary>${CASOS.map(x => `<button type="button" class="op conta" data-a="conta" data-n="${x[0]}"><span><b>${x[1]}</b><small>${x[2]}</small></span></button>`).join("")}</details>
-    <details><summary>Entrar com CPF e PIN</summary><form data-f="entrar"><p class="nota esq">Para testar um cadastro que você criou como master. O PIN inicial são os seis primeiros números do CPF.</p>
-    <label>CPF<input name="cpf" inputmode="numeric" autocomplete="off" maxlength="14" placeholder="000.000.000-00" data-cpf required></label>
+    <details><summary>Entrar com CPF e PIN</summary><form data-f="entrar"><p class="nota esq">Para testar um cadastro que você criou como Master. Use o PIN mostrado ao cadastrar.</p>
+    <label>CPF<input name="cpf" inputmode="numeric" autocomplete="off" maxlength="14" data-cpf required></label>
     <label for="senha">PIN</label><div class="olho"><input id="senha" name="senha" type="password" autocomplete="off" maxlength="200" required><button type="button" data-a="ver" aria-pressed="false" aria-label="Mostrar PIN" title="Mostrar">${svg(OLHO)}</button></div>
     ${err}<button class="pri">Entrar</button></form></details></div>${LOGO}</main>`,
   configurar: async () => topo("Primeiro uso", "Crie o acesso da administração") + `<main><form data-f="configurar">
@@ -2868,7 +3033,7 @@ const TELAS = {
 
   inicio: async () => {
     const d = dados.ini = await api("GET", "/api/inicio"), p = d.proximos.find(x => !semViagem(x)), e = est.eu;
-    est.agora = d.agora;
+    est.agora = d.agora; est.pausa = d.pausa;
     const nova = dados.trilha === undefined;
     if (nova) await Promise.race([buscarTrilha(), new Promise(r => setTimeout(r, 1500))]); // internet lenta não segura a tela
     dados.trilhaNova = nova && dados.trilha !== undefined;
@@ -2878,10 +3043,10 @@ const TELAS = {
     const dias = Array.from({ length: 7 }, (_, i) => { const dia = soma(d.hoje.dia, i); return [d.hoje, ...d.proximos].find(x => x.dia === dia) || { dia, motivo: "Fim de semana" }; });
     const fds = x => x.motivo === "Fim de semana";
     const linha = (x, i) => fds(x) ? (fds(dias[i - 1] || {}) ? "" : `<li class="fds"><span class="parada"></span><span>Fim de semana, sem transporte</span></li>`) : `<li class="${i ? "" : "hoje"}"><span class="parada">${i ? `<i class="pto ${classe(x)}"></i>` : onibusMarca}</span><time datetime="${x.dia}"><small>${i ? S[dt(x.dia).getUTCDay()].slice(0, 3) : "hoje"}</small><b>${curta(x.dia)}</b></time>
-      <span class="sit ${classe(x)}"><b>${classe(x) === "pend" && x.estado === "nao-informado" ? "Falta responder" : rotulo(x)}</b>${x.motivo || turnos(x) ? `<small>${esc(x.motivo || (x.ida && x.ida === x.volta ? x.ida : turnos(x)))}</small>` : ""}</span>${x.editavel ? btn("dia", x.estado === "nao-informado" ? "Programar" : "Alterar", `data-dia="${x.dia}" aria-label="Alterar ${longa(x.dia)}"`) : "<span></span>"}</li>`;
+      <span class="sit ${classe(x)}"><b>${classe(x) === "pend" && x.estado === "nao-informado" && !d.pausa ? "Falta responder" : rotulo(x)}</b>${x.motivo || turnos(x) ? `<small>${esc(x.motivo || (x.ida && x.ida === x.volta ? x.ida : turnos(x)))}</small>` : ""}</span>${x.editavel ? btn("dia", x.estado === "nao-informado" ? "Programar" : "Alterar", `data-dia="${x.dia}" aria-label="Alterar ${longa(x.dia)}"`) : "<span></span>"}</li>`;
     const quandoP = p && (amanha ? "amanhã" : "em " + curta(p.dia)), dataP = p && longa(p.dia)[0].toUpperCase() + longa(p.dia).slice(1);
     return topo("Olá, " + e.nome.split(" ")[0], `${e.categoria}, ${e.instituicao}`) + `<main class="inicio"><div id="trilha" data-h="${esc(dados.trilha || "")}">${dados.trilha || ""}</div><div class="recados">${cartaoPush(true)}</div>
-    ${p ? `<section class="pergunta"><h2>${p.estado === "nao-informado" ? `Você vai no ônibus ${quandoP}?` : p.op === 3 ? `Você não vai no ônibus ${quandoP}` : `Você vai no ônibus ${quandoP}`}</h2><p>${dataP}${p.estado === "nao-informado" ? "<br>" + prazo(p).replace("Altere", "Responda").replace(/, (\d+)h/g, (_, n) => `, ${n === "1" ? "à" : "às"} ${n}h`) : ""}</p>
+    ${d.pausa ? `<section class="pergunta"><h2>Programação em pausa</h2><p class="pre">${esc(d.pausa)}</p>${linhaValidade(d.valido_ate)}</section>` : p ? `<section class="pergunta"><h2>${p.estado === "nao-informado" ? `Você vai no ônibus ${quandoP}?` : p.op === 3 ? `Você não vai no ônibus ${quandoP}` : `Você vai no ônibus ${quandoP}`}</h2><p>${dataP}${p.estado === "nao-informado" ? "<br>" + prazo(p).replace("Altere", "Responda").replace(/, (\d+)h/g, (_, n) => `, ${n === "1" ? "à" : "às"} ${n}h`) : ""}</p>
     ${p.estado === "programado" ? `<div class="trechos">${trecho("Ida", p.ida, "Não vou", p.prazoIda)}${trecho("Volta", p.volta, p.op === 4 ? "A confirmar" : p.op === 3 ? "Não vou" : "Não volto", p.prazoVolta)}</div>` : ""}
     ${p.editavel ? `<div class="acoes">${btn("dia", p.estado === "nao-informado" || p.op === 3 ? "Programar" : "Alterar", `data-dia="${p.dia}"`, "amarelo")}${p.op === 3 ? "" : btn("naovou", "Não vou", `data-dia="${p.dia}"`, "vazado")}</div>` : ""}${linhaValidade(d.valido_ate)}</section>` : prazoCadastro(d.valido_ate) === "venceu" ? `<section class="pergunta"><h2>Seu cadastro venceu em ${br(d.valido_ate)}</h2><p>Para voltar a programar viagens, renove pessoalmente na Sec. de Educação.</p></section>` : `<section class="pergunta"><h2>Sem viagens nos próximos dias</h2>${linhaValidade(d.valido_ate)}</section>`}
     <section class="semana2"><h2>Sua semana</h2><ol class="rota">${dias.map(linha).join("")}</ol>${btn("ir", "Ver agenda completa", 'data-v="agenda"', "sec cheio")}</section></main>`;
@@ -2889,7 +3054,7 @@ const TELAS = {
   agenda: async () => {
     const l = dados.agenda = await api("GET", "/api/agenda?mes=" + v.mes), [a, m] = v.mes.split("-");
     const fora = l.filter(d => d.motivo && d.motivo !== "Fim de semana");
-    return topo("Minha agenda", "Marque um ou mais dias") + `<main><div class="cols larga"><div><div class="bx"><div class="ln mes">${btn("mes", "Anterior", 'data-n="-1"')}<b aria-live="polite">${M[m - 1]} ${a}</b>${btn("mes", "Próximo", 'data-n="1"')}</div>
+    return topo("Minha agenda", est.pausa ? "Programação em pausa" : "Marque um ou mais dias") + `<main>${est.pausa ? `<p class="nota alerta pre">${esc(est.pausa)}</p>` : ""}<div class="cols larga"><div><div class="bx"><div class="ln mes">${btn("mes", "Anterior", 'data-n="-1"')}<b aria-live="polite">${M[m - 1]} ${a}</b>${btn("mes", "Próximo", 'data-n="1"')}</div>
     <div class="cal">${S.map(s => `<small aria-hidden="true">${s[0].toUpperCase()}</small>`).join("")}${"<span></span>".repeat(dt(l[0].dia).getUTCDay())}${l.map(d => `<button data-a="sel" data-dia="${d.dia}" class="${d.dia < est.hoje ? "passou" : ""}" ${d.dia === est.hoje ? 'aria-current="date"' : ""} aria-pressed="${sel.has(d.dia)}" ${d.editavel ? "" : "disabled"} aria-label="${longa(d.dia)}: ${esc(situacao(d))}${turnos(d) ? ", " + turnos(d) : ""}"><span>${+d.dia.slice(8)}</span><i class="${d.motivo === "Fim de semana" || classe(d) === "pend" && !d.editavel ? "" : "pto " + classe(d)}"></i></button>`).join("")}</div></div>
     <p class="legenda">${[["ok", "Ida e volta"], ["par", "Só ida ou só volta"], ["pend", "Falta responder"], ["nao", "Não vou"], ["sem", "Sem transporte"]].map(x => `<span><i class="pto ${x[0]}"></i>${x[1]}</span>`).join("")}</p>
     </div><div><p class="nota so-desktop">Marque os dias no calendário e depois programe todos de uma vez.</p><button class="pri" data-a="programar" id="bprog" ${sel.size ? "" : "hidden"}>Programar ${pl(sel.size, "dia", "dias")}</button>
@@ -2913,6 +3078,7 @@ const TELAS = {
   },
 
   movimentacao: async () => {
+    if (v.aba === "relatorio" && !pode("relatorios")) v.aba = "dia";
     if (VIAGENS[v.aba]) return VIAGENS[v.aba]();
     const d = await api("GET", "/api/admin/dia?dia=" + v.dia), n = x => T.reduce((s, t) => s + d.viagens[t][x].length, 0);
     dados.dia = d.dia; dados.viagens = d.viagens;
@@ -2920,7 +3086,7 @@ const TELAS = {
     const [et, ex] = escolhida(d), l = d.motivo ? [] : d.viagens[et][ex];
     const pend = (t, l, f) => l.length ? `<details class="bx pend-l" ${l.length < 6 ? "open" : ""}><summary><b>${t}: ${l.length}</b></summary>${l.map(p => `<div class="ln"><span>${esc(p.nome)}<small>${esc(f(p))}</small></span></div>`).join("")}</details>` : "";
     return topo("Viagens", longa(d.dia)) + `<main><div class="barra topo-dia">${abas()}<label class="nao-papel" aria-label="Data"><input type="date" value="${d.dia}" data-v="dia" required></label>${d.dia === est.hoje ? btn("ir", "Ver no mapa", 'data-v="onibus"', "bot forte") : ""}</div>
-    ${d.motivo ? `<div class="bx">Sem transporte: ${esc(d.motivo)}</div>` : `<div class="so-papel">${paraPapel(d)}</div><div class="dia-adm"><div>${quadro(d, true)}<div class="lista-cab"><h2>${ex === "ida" ? "Ida" : "Volta"}, ${et}</h2><span>${pl(l.length, "passageiro", "passageiros")}</span></div><div class="links">${d.dia >= est.hoje ? btn("incluir", "Incluir aluno") : ""}${btnAtraso(d)}${btn("imprimir", "Imprimir")}</div><div class="chamada duas-col">${listaEmbarque(l)}</div></div>
+    ${est.pausa ? `<p class="nota alerta nao-papel"><b>Programação em pausa.</b> Os alunos não programam nem alteram viagens. O que já estava marcado continua valendo.</p>` : ""}${d.motivo ? `<div class="bx">Sem transporte: ${esc(d.motivo)}</div>` : `<div class="so-papel">${paraPapel(d)}</div><div class="dia-adm"><div>${quadro(d, true)}<div class="lista-cab"><h2>${ex === "ida" ? "Ida" : "Volta"}, ${et}</h2><span>${pl(l.length, "passageiro", "passageiros")}</span></div><div class="links">${d.dia >= est.hoje ? btn("incluir", "Incluir aluno") : ""}${btnAtraso(d)}${btn("imprimir", "Imprimir")}</div><div class="chamada duas-col">${listaEmbarque(l)}</div></div>
     <div><h2 style="margin-top:4px">Pendências</h2>${pend("Não informaram", d.naoInformados, p => p.instituicao) || '<div class="bx">Nenhuma pendência.</div>'}</div></div>`}</main>`;
   },
   pessoas: async () => {
@@ -2934,30 +3100,47 @@ const TELAS = {
     const [l, fer] = await Promise.all([api("GET", "/api/admin/bloqueios"), api("GET", "/api/admin/feriados")]), h = est.hoje;
     dados.bloqueios = l; dados.feriados = fer;
     const notas = o => [o.de === o.ate ? S[dt(o.de).getUTCDay()] : "", o.ativo ? "" : o.unico ? "haverá ônibus em " + o.ano : "haverá ônibus todos os anos", o.ativo && o.unico ? "alterado só em " + o.ano : ""].filter(Boolean).join(", ");
-    return topo("Bloqueio de datas", "Recessos e feriados") + `<main><div class="cols"><div><h2>Novo bloqueio</h2><form class="bx" data-f="bloqueio"><div class="duas"><label>Data inicial<input name="de" type="date" min="${h}" required></label><label>Data final<input name="ate" type="date" min="${h}"></label></div>
+    return topo("Bloqueio de datas", "Recessos e feriados") + `<main><div class="cols">${pode("bloquear") ? `<div><h2>Novo bloqueio</h2><form class="bx" data-f="bloqueio"><div class="duas"><label>Data inicial<input name="de" type="date" min="${h}" required></label><label>Data final<input name="ate" type="date" min="${h}"></label></div>
     <small>Para um único dia, deixe a data final vazia.</small><br><label>Motivo<input name="motivo" maxlength="120" placeholder="Ex.: recesso escolar" required></label>
-    <fieldset><legend>Este bloqueio se repete?</legend><label class="ck"><input type="radio" name="anual" value="0" required>Não, só nesta data</label><label class="ck"><input type="radio" name="anual" value="1">Sim, todos os anos</label></fieldset>${err}<button class="pri">Bloquear e avisar alunos</button></form></div>
-    <div><h2>Períodos bloqueados</h2><div class="bx">${l.map(b => `<div class="ln"><span>${b.de === b.ate ? br(b.de) : `${br(b.de)} a ${br(b.ate)}`}<small>${esc(b.motivo)}${b.ate < h ? ", encerrado" : ""}</small></span>${b.ate < h ? "" : `<div class="acs">${btn("editarbloq", "Editar", `data-id="${b.id}" aria-label="Editar bloqueio de ${br(b.de)}"`)}${btn("desbloquear", "Remover", `data-id="${b.id}" aria-label="Remover bloqueio de ${br(b.de)}"`, "sec perigo")}</div>`}</div>`).join("") || "Nenhum período bloqueado."}</div>
-    <h2>Feriados e datas de todo ano</h2><div class="bx">${fer.map(o => `<div class="ln ${o.ativo ? "" : "livre"}"><span>${o.de === o.ate ? br(o.de) : `${br(o.de)} a ${br(o.ate)}`}, ${esc(o.nome)}<small>${notas(o)}</small></span><div class="acs">${btn("feriado", "Alterar", `data-c="${o.chave}" aria-label="Alterar ${esc(o.nome)}"`)}${o.proprio && o.ativo ? btn("tirarferiado", "Remover", `data-c="${o.chave}" aria-label="Remover ${esc(o.nome)}"`, "sec perigo") : ""}</div></div>`).join("")}</div>
+    <fieldset><legend>Este bloqueio se repete?</legend><label class="ck"><input type="radio" name="anual" value="0" required>Não, só nesta data</label><label class="ck"><input type="radio" name="anual" value="1">Sim, todos os anos</label></fieldset>${err}<button class="pri">Bloquear e avisar alunos</button></form></div>` : '<div><p class="nota">O Master não liberou esta função para administradores.</p></div>'}
+    <div><h2>Períodos bloqueados</h2><div class="bx">${l.map(b => `<div class="ln"><span>${b.de === b.ate ? br(b.de) : `${br(b.de)} a ${br(b.ate)}`}<small>${esc(b.motivo)}${b.ate < h ? ", encerrado" : ""}</small></span>${b.ate < h || !pode("bloquear") ? "" : `<div class="acs">${btn("editarbloq", "Editar", `data-id="${b.id}" aria-label="Editar bloqueio de ${br(b.de)}"`)}${btn("desbloquear", "Remover", `data-id="${b.id}" aria-label="Remover bloqueio de ${br(b.de)}"`, "sec perigo")}</div>`}</div>`).join("") || "Nenhum período bloqueado."}</div>
+    <h2>Feriados e datas de todo ano</h2><div class="bx">${fer.map(o => `<div class="ln ${o.ativo ? "" : "livre"}"><span>${o.de === o.ate ? br(o.de) : `${br(o.de)} a ${br(o.ate)}`}, ${esc(o.nome)}<small>${notas(o)}</small></span><div class="acs">${pode("bloquear") ? btn("feriado", "Alterar", `data-c="${o.chave}" aria-label="Alterar ${esc(o.nome)}"`) : ""}${o.proprio && o.ativo && pode("bloquear") ? btn("tirarferiado", "Remover", `data-c="${o.chave}" aria-label="Remover ${esc(o.nome)}"`, "sec perigo") : ""}</div></div>`).join("")}</div>
     <small>A lista mostra a próxima vez de cada data. Fins de semana já ficam sem transporte.</small></div></div></main>`;
   },
   comunicar: async () => {
     const l = await api("GET", "/api/admin/comunicados");
-    return topo("Avisar", "Mensagem aos alunos") + `<main><div class="cols"><div><h2>Novo aviso</h2><form class="bx" data-f="comunicado">${campoSel("dest", "Destinatários", ["Todos", ...T.map(t => [t, "Período da " + t.toLowerCase()]), ["Alunos", "Somente alunos"], ["Estagiários", "Somente estagiários"]], "Todos")}
-    <label>Título<input name="titulo" maxlength="100" required></label><label>Mensagem<textarea name="texto" rows="5" maxlength="2000" required></textarea></label>${err}<button class="pri">Publicar e notificar</button></form></div>
+    return topo("Avisar", "Mensagem aos alunos") + `<main><div class="cols">${pode("avisar") ? `<div><h2>Novo aviso</h2><form class="bx" data-f="comunicado">${campoSel("dest", "Destinatários", ["Todos", ...T.map(t => [t, "Período da " + t.toLowerCase()]), ["Alunos", "Somente alunos"], ["Estagiários", "Somente estagiários"]], "Todos")}
+    <label>Título<input name="titulo" maxlength="100" required></label><label>Mensagem<textarea name="texto" rows="5" maxlength="2000" required></textarea></label>${err}<button class="pri">Publicar e notificar</button></form></div>` : '<div><p class="nota">O Master não liberou esta função para administradores.</p></div>'}
     <div><h2>Publicados</h2>${l.map(c => `<div class="bx"><div class="cab"><b>${esc(c.titulo)}</b><small>${br(c.criado)}</small></div><p class="pre">${esc(c.texto)}</p><small class="pe">Para: ${esc(c.dest)}, ${pl(c.enviados, "destinatário", "destinatários")}</small></div>`).join("") || vazio("Nenhum aviso publicado", "Os avisos que você enviar ficam guardados aqui.")}</div></div></main>`;
   },
   ajustes: async () => {
-    const [c, a, cp] = await Promise.all(["config", "auditoria", "copias"].map(x => api("GET", "/api/admin/" + x)));
-    dados.modelo = c.modeloTermo;
-    return topo("Ajustes", "Prazos, termo e dados") + `<main><form data-f="config"><div class="grade">${T.map(t => `<section><h2>${t}</h2><div class="bx">${["ida", "volta"].map(d => { const p = c.prazos[t][d], n = `${t}.${d}`; return `<h3>${d === "ida" ? "Ida" : "Volta"}</h3><div class="duas"><label>Alterar até<input type="time" name="hora.${n}" value="${p.hora}" required></label>${campoSel("vesp." + n, "Do dia", [["1", "Anterior"], ["0", "Da viagem"]], p.vespera ? "1" : "0")}</div>`; }).join("")}</div></section>`).join("")}</div>
-    <h2>Termo de responsabilidade</h2><div class="bx"><label>Texto do termo<textarea name="termo" rows="9" maxlength="6000" placeholder="Vazio: o aceite não é exigido">${esc(c.termo)}</textarea></label><small>Ao salvar um texto novo, todos os alunos precisam ler e aceitar antes de continuar usando o sistema.</small>${c.termo ? "" : btn("modelo", "Usar o modelo sugerido")}</div>
-    <h2>Privacidade</h2><div class="bx tres"><label>Responsável pelos dados<input name="responsavel" maxlength="120" value="${esc(c.responsavel)}" required></label><label>Contato para pedidos<input name="contato" maxlength="120" value="${esc(c.contato)}" required></label><label>Apagar registros após (meses)<input name="retencao" type="number" min="3" max="60" value="${c.retencaoMeses}" required></label></div>
-    <h2>Rastreamento do ônibus</h2><div class="bx tres"><label>Encerrar sozinho se ficar sem sinal por (minutos)<input name="tolerancia" type="number" min="5" max="120" value="${c.toleranciaRastreio}" required></label></div>${err}<button class="pri">Salvar ajustes</button></form>
-    <h2>Cópias de segurança</h2><div class="bx"><p class="nota">O sistema faz uma cópia por dia e guarda por 14 dias. Elas ficam só neste computador ou servidor.</p>${btn("copiar", "Fazer cópia agora", "", "bot")}<details class="copias"><summary>Ver cópias</summary><div id="copias">${linhasCopias(cp)}</div></details></div>
-    <h2>Últimas ações</h2><details class="bx"><summary>Ver registro</summary>${a.map(x => `<div class="ln"><span>${esc(x.acao)}${x.alvo ? ": " + esc(x.alvoNome || "pessoa excluída nº " + x.alvo) : ""}<small>${br(x.quando)}, ${esc(x.quem || "acesso excluído")}${x.detalhe ? ", " + esc(x.detalhe) : ""}</small></span></div>`).join("")}</details>${btn("ir", "Minha conta", 'data-v="conta"', "bot")}</main>`;
+    const c = await api("GET", "/api/admin/config"), ver = v.ajuste, subt = { regras: "Prazos, pausa e termo", acesso: "Permissões e conexões", dados: "Limpeza, cópia e registro" };
+    const tela = { regras: async () => {
+      dados.modelo = c.modeloTermo;
+      return `<form data-f="config"><div class="grade">${T.map(t => `<section><h2>${t}</h2><div class="bx">${["ida", "volta"].map(d => { const p = c.prazos[t][d], n = `${t}.${d}`; return `<h3>${d === "ida" ? "Ida" : "Volta"}</h3><div class="duas"><label>Alterar até<input type="time" name="hora.${n}" value="${p.hora}" required></label>${campoSel("vesp." + n, "Do dia", [["1", "Anterior"], ["0", "Da viagem"]], p.vespera ? "1" : "0")}</div>`; }).join("")}</div></section>`).join("")}</div>
+    <h2>Rastreamento do ônibus</h2><div class="bx tres"><label>Encerrar sozinho se ficar sem sinal por (minutos)<input name="tolerancia" type="number" min="5" max="120" value="${c.toleranciaRastreio}" required></label></div>
+    <h2>Pausa da programação</h2><div class="bx"><label class="ck"><input type="checkbox" name="pausa" ${c.pausa.ativa ? "checked" : ""}>Pausar a programação dos alunos</label><label>Recado para os alunos<textarea name="recado" rows="3" maxlength="300" placeholder="Ex.: Estamos de férias. A programação volta em 1º de fevereiro.">${esc(c.pausa.recado)}</textarea></label><small>Durante a pausa, o aluno vê o recado no Início e não programa nem altera viagens. O que já estava marcado continua valendo. Para dias sem ônibus, use Bloqueios.</small></div>
+    <h2>Termo de responsabilidade</h2><div class="bx"><label>Texto do termo<textarea name="termo" rows="9" maxlength="6000" placeholder="Vazio: o aceite não é exigido">${esc(c.termo)}</textarea></label><small>Ao salvar um texto novo, todos os alunos precisam ler e aceitar antes de continuar usando o sistema.</small>${c.termo ? "" : btn("modelo", "Usar o modelo sugerido")}</div>${err}<button class="pri">Salvar ajustes</button></form>`;
+    }, acesso: async () => {
+      const [l, pes] = await Promise.all(["acessos", "pessoas"].map(x => api("GET", "/api/admin/" + x)));
+      dados.outros = pes.filter(p => p.papel === "admin" && !p.inativo && p.id !== est.eu.id);
+      return `<form data-f="config"><h2>Tempo para desconectar</h2><div class="bx"><div class="tres">${[["admin", "Administrador"], ["motorista", "Motorista"], ["aluno", "Aluno"]].map(([p, nome]) => { const x = c.acesso[p], d = x % 24 === 0; return `<div class="tempo"><label>${nome}<input name="tempo.${p}" type="number" min="1" max="${LIMITE_ACESSO[p][d ? "d" : "h"]}" inputmode="numeric" value="${d ? x / 24 : x}" required></label><select name="unid.${p}" data-unid="${p}" aria-label="${nome}: horas ou dias">${opts([["h", "horas"], ["d", "dias"]], d ? "d" : "h")}</select></div>`; }).join("")}</div><small>O tempo conta a partir da entrada. Quando acaba, a pessoa precisa entrar de novo com CPF e PIN ou senha. Um tempo menor já vale para quem está conectado; um tempo maior vale na próxima entrada.</small></div>
+    <h2>O que o Administrador pode fazer</h2><div class="bx">${PODERES.map(([x, t]) => `<label class="ck"><input type="checkbox" name="pode.${x}" ${c.permissoes[x] ? "checked" : ""}>${t}</label>`).join("")}<small>Vale para todos os administradores. O Master sempre pode tudo. Viagens, presenças, atrasos e cadastros continuam liberados.</small></div>
+    <h2>PIN inicial de alunos e motoristas</h2><div class="bx">${fichas("pinInicial", [["sorteado", "Sorteado"], ["cpf", "6 primeiros números do CPF"]], c.pinInicial)}<small>O sorteado aparece uma vez, ao cadastrar, para você entregar à pessoa. É o mais seguro: o do CPF pode ser adivinhado por quem souber o número. Quem já tem PIN continua com o mesmo.</small></div>${err}<button class="pri">Salvar ajustes</button></form>
+    <h2>Acessos abertos</h2><div class="bx"><p>${pl(l.length, "pessoa conectada", "pessoas conectadas")}</p><details class="copias"><summary>Ver quem está conectado</summary><div id="acessos">${linhasAcessos(l)}</div></details>${btn("todosfora", "Desconectar todos", "", "sec perigo")}</div>
+    <h2>Passar o Master</h2><div class="bx"><p class="nota">Use quando mudar o responsável na Sec. de Educação. Você passa a ser Administrador.</p>${dados.outros.length ? btn("passar", "Passar para outra pessoa", "", "bot") : "<p>Cadastre antes outro administrador, em Pessoas.</p>"}</div>`;
+    }, dados: async () => {
+      const [a, cp] = await Promise.all(["auditoria", "copias"].map(x => api("GET", "/api/admin/" + x)));
+      return `<form data-f="config"><h2>Limpeza dos registros</h2><div class="bx"><div class="tres"><label>Apagar registros após (meses)<input name="retencao" type="number" min="3" max="60" inputmode="numeric" value="${c.retencaoMeses}" required></label></div><small>Depois desse tempo, o sistema apaga sozinho viagens, presenças, avisos, bloqueios encerrados, últimas ações e cadastros desativados. Quem está ativo continua cadastrado. Ao diminuir o número, os registros mais antigos que o novo prazo são apagados na próxima limpeza automática.</small></div>${err}<button class="pri">Salvar ajustes</button></form>
+    <h2>Cópias de segurança</h2><div class="bx"><p class="nota">O sistema faz uma cópia por dia e guarda as duas mais recentes. Quando chega uma nova, a mais antiga é apagada. Baixe uma de vez em quando e guarde fora do sistema.</p><div id="copias">${linhasCopias(cp)}</div>${btn("copiar", "Fazer cópia agora", "", "bot")}</div>
+    <h2>Registro de ações</h2><form class="bx" data-f="registro"><div class="tres"><label>Nome da pessoa<input name="nome" type="search" maxlength="100" autocomplete="off"></label><label>De<input name="de" type="date" max="${est.hoje}"></label><label>Até<input name="ate" type="date" max="${est.hoje}"></label></div>${err}<button class="bot">Buscar</button></form><div class="bx" id="registro">${linhasRegistro(a)}${maisRegistro(a)}</div>`;
+    } };
+    return topo("Ajustes", subt[ver]) + `<main><div class="abas partes" role="group" aria-label="Partes dos ajustes">${[["regras", "Regras"], ["acesso", "Acesso"], ["dados", "Dados"]].map(([x, t]) => `<button type="button" data-a="ajuste" data-v="${x}" aria-pressed="${ver === x}">${t}</button>`).join("")}</div>${await tela[ver]()}${btn("ir", "Minha conta", 'data-v="conta"', "bot")}</main>`;
   },
 };
+// Maior tempo aceito, em horas e em dias. O servidor confere de novo.
+const LIMITE_ACESSO = { admin: { h: 720, d: 30 }, motorista: { h: 720, d: 30 }, aluno: { h: 2160, d: 90 } };
+document.addEventListener("change", e => { const p = e.target.dataset?.unid; if (p) e.target.form.elements["tempo." + p].max = LIMITE_ACESSO[p][e.target.value]; });
 // Ordem escolhida no cabeçalho da lista: quem não tem o dado fica no fim, nos dois sentidos.
 const COLUNAS = { nome: ["Nome", p => p.nome], inst: ["Instituição", p => p.papel === "aluno" ? p.instituicao : ""], validade: ["Validade", p => p.papel === "aluno" ? p.valido_ate : ""] };
 const marcados = new Set(); // pessoas selecionadas para uma ação em grupo
@@ -2967,28 +3150,28 @@ function filtradas() {
     .sort((a, b) => { const x = valor(a), y = valor(b); return !x || !y ? !x - !y : s * x.localeCompare(y, "pt-BR", { sensitivity: "base" }); });
 }
 function listaPessoas() {
-  const l = filtradas(), livres = l.filter(p => p.id !== est.eu.id);
+  const l = filtradas(), livres = l.filter(p => !fixo(p));
   const quem = p => {
-    const prazo = prazoCadastro(p.valido_ate), dado = p.papel === "aluno" ? `${esc(p.categoria)}, ${esc(p.instituicao)}, ${p.periodos.join(", ")}` : PAPEL[p.papel];
+    const prazo = prazoCadastro(p.valido_ate), dado = p.papel === "aluno" ? `${esc(p.categoria)}, ${esc(p.instituicao)}, ${p.periodos.join(", ")}` : papelDe(p);
     const estado = [p.papel !== "aluno" || prazo ? "" : p.valido_ate ? "válido até " + br(p.valido_ate) : "sem validade definida", p.inativo ? "desativado" : p.trocar ? "ainda não entrou com o PIN atual" : p.termo?.pendente ? "termo pendente" : ""].filter(Boolean).join(", ");
     return `${esc(p.nome)}<small><i>${dado}</i>${estado ? '<i class="sp">, </i>' : ""}<i>${estado}${prazo ? `<b class="prazo ${prazo}">${prazo === "venceu" ? "Venceu em" : "Vence em"} ${br(p.valido_ate)}</b>` : ""}</i></small>`;
   };
   const linha = p => v.varios
-    ? `<label class="ln"><input type="checkbox" data-marca="${p.id}" ${marcados.has(p.id) ? "checked" : ""} ${p.id === est.eu.id ? "disabled" : ""}><span>${quem(p)}</span></label>`
-    : `<div class="ln ${aoLado() && dados.aberta === p.id ? "atual" : ""}" data-id="${p.id}"><span data-a="pessoa" data-id="${p.id}">${quem(p)}</span><div class="acs">${!p.inativo && prazoCadastro(p.valido_ate) ? btn("renovar", "Renovar", `data-id="${p.id}" aria-label="Renovar cadastro de ${esc(p.nome)}"`) : ""}${p.id === est.eu.id ? "" : `<button type="button" class="mais" data-a="mais" aria-expanded="false" aria-label="Opções de ${esc(p.nome)}"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="5" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="12" cy="19" r="2"/></svg></button><div class="menu">`}${p.id === est.eu.id ? "" : btn("novopin", p.papel === "admin" ? "Nova senha" : "PIN padrão", `data-id="${p.id}" aria-label="Gerar novo PIN para ${esc(p.nome)}"`)}${btn("pessoa", "Abrir", `data-id="${p.id}" aria-label="Abrir ${esc(p.nome)}"`)}${p.id === est.eu.id ? "" : "</div>"}</div></div>`;
+    ? `<label class="ln"><input type="checkbox" data-marca="${p.id}" ${marcados.has(p.id) ? "checked" : ""} ${fixo(p) ? "disabled" : ""}><span>${quem(p)}</span></label>`
+    : `<div class="ln ${aoLado() && dados.aberta === p.id ? "atual" : ""}" data-id="${p.id}"><span data-a="pessoa" data-id="${p.id}">${quem(p)}</span><div class="acs">${!p.inativo && pode("renovar") && prazoCadastro(p.valido_ate) ? btn("renovar", "Renovar", `data-id="${p.id}" aria-label="Renovar cadastro de ${esc(p.nome)}"`) : ""}${fixo(p) ? "" : `<button type="button" class="mais" data-a="mais" aria-expanded="false" aria-label="Opções de ${esc(p.nome)}"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="5" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="12" cy="19" r="2"/></svg></button><div class="menu">`}${fixo(p) ? "" : btn("novopin", p.papel === "admin" ? "Nova senha" : est.pinCpf ? "PIN padrão" : "Novo PIN", `data-id="${p.id}" aria-label="Gerar novo PIN para ${esc(p.nome)}"`)}${btn("pessoa", "Abrir", `data-id="${p.id}" aria-label="Abrir ${esc(p.nome)}"`)}${fixo(p) ? "" : "</div>"}</div></div>`;
   const ordem = `<div class="ordem nao-papel" role="group" aria-label="Ordenar a lista">${Object.entries(COLUNAS).map(([c, [t]]) => `<button type="button" data-a="ordenar" data-c="${c}" aria-pressed="${v.ord === c}" aria-label="Ordenar por ${t.toLowerCase()}${v.ord === c ? v.desc ? ", ordem decrescente" : ", ordem crescente" : ""}">${t}<svg viewBox="0 0 12 12" aria-hidden="true"><path d="${v.ord === c && v.desc ? "M2 4l4 4 4-4" : "M2 8l4-4 4 4"}"/></svg></button>`).join("")}</div>`;
   return `<div class="cab-lista"><p role="status" class="qtd">${pl(l.length, "pessoa", "pessoas")}</p>${v.varios ? livres.length ? btn("todos", livres.every(p => marcados.has(p.id)) ? "Desmarcar todas" : "Marcar todas") : "" : btn("varios", "Selecionar várias")}</div><div class="bx gente">${l.length ? ordem + l.map(linha).join("") : "Ninguém encontrado. Mude a busca ou os filtros."}</div>`;
 }
 const escolhidas = () => dados.pessoas.filter(p => marcados.has(p.id));
 const ativos = () => escolhidas().filter(p => !p.inativo);
 const recebem = () => ativos().filter(p => p.papel === "aluno");
-const nomes = l => `<p class="nomes" tabindex="0">${l.map(p => `${esc(p.nome)}, ${p.papel === "aluno" ? esc(p.instituicao) : PAPEL[p.papel]}`).join("<br>")}</p>`;
+const nomes = l => `<p class="nomes" tabindex="0">${l.map(p => `${esc(p.nome)}, ${p.papel === "aluno" ? esc(p.instituicao) : papelDe(p)}`).join("<br>")}</p>`;
 function barraLote() {
   const n = marcados.size, vis = new Set(filtradas().map(p => p.id)), fora = [...marcados].filter(id => !vis.has(id)).length;
-  return `<b role="status">${n ? pl(n, "selecionada", "selecionadas") : "Nenhuma selecionada"}${fora ? `<small>${fora} fora do filtro atual</small>` : ""}</b><div>${btn("avisarvarios", "Avisar", recebem().length ? "" : "disabled", "bot")}${btn("desativarvarios", "Desativar", ativos().length ? "" : "disabled", "sec perigo")}${btn("varios", "Cancelar")}</div>`;
+  return `<b role="status">${n ? pl(n, "selecionada", "selecionadas") : "Nenhuma selecionada"}${fora ? `<small>${fora} fora do filtro atual</small>` : ""}</b><div>${pode("avisar") ? btn("avisarvarios", "Avisar", recebem().length ? "" : "disabled", "bot") : ""}${btn("desativarvarios", "Desativar", ativos().length ? "" : "disabled", "sec perigo")}${btn("varios", "Cancelar")}</div>`;
 }
 function pintarLote() {
-  const e = $("#lote"), t = $("[data-a=todos]"), l = filtradas().filter(p => p.id !== est.eu.id);
+  const e = $("#lote"), t = $("[data-a=todos]"), l = filtradas().filter(p => !fixo(p));
   e.hidden = !v.varios; e.innerHTML = barraLote();
   if (t) t.textContent = l.every(p => marcados.has(p.id)) ? "Desmarcar todas" : "Marcar todas";
 }
@@ -2996,9 +3179,14 @@ const mostrarLista = () => { $("#lista").innerHTML = listaPessoas(); pintarLote(
 const fimLote = m => { v.varios = false; marcados.clear(); return depois(m); };
 
 function formPessoa(p) {
+  if (p && p.id !== est.eu.id && fixo(p)) {
+    abrir(`<h2 id="folha-titulo">${esc(p.nome)}</h2><p>${papelDe(p)}, CPF ${p.cpf}</p><p class="nota">Só o Master pode alterar ou remover administradores.</p>${btn("fechar", "Fechar")}`);
+    dados.aberta = p.id;
+    return;
+  }
   const papel = p?.papel || "aluno", per = p?.periodos || [];
   abrir(`<h2 id="folha-titulo">${p ? esc(p.nome) : "Cadastrar pessoa"}</h2><form data-f="pessoa" data-id="${p?.id || ""}">
-  ${p ? `<p class="nota">${PAPEL[papel]}, CPF ${p.cpf}${p.inativo ? ", desativado em " + br(p.inativo) : ""}${p.termo ? `<br>${p.termo.pendente ? "Termo pendente" : "Termo aceito em " + br(p.termo.em)}` : ""}</p><br>` : campoSel("papel", "Tipo de acesso", Object.entries(PAPEL), papel, "data-papel") + '<label>CPF<input name="cpf" inputmode="numeric" maxlength="14" data-cpf autocomplete="off" required></label>'}
+  ${p ? `<p class="nota">${papelDe(p)}, CPF ${p.cpf}${p.inativo ? ", desativado em " + br(p.inativo) : ""}${p.termo ? `<br>${p.termo.pendente ? "Termo pendente" : "Termo aceito em " + br(p.termo.em)}` : ""}</p><br>` : campoSel("papel", "Tipo de acesso", Object.entries(PAPEL).filter(([x]) => x !== "admin" || est.eu.master), papel, "data-papel") + '<label>CPF<input name="cpf" inputmode="numeric" maxlength="14" data-cpf autocomplete="off" required></label>'}
   <label>Nome completo<input name="nome" maxlength="100" value="${esc(p?.nome)}" autocomplete="off" required></label>
   <label>Telefone com DDD<input name="tel" type="tel" maxlength="15" value="${esc(tel(p?.tel || ""))}" data-tel required></label>
   <div id="so-aluno" ${papel === "aluno" ? "" : "hidden"}>${campoSel("instituicao", "Instituição", dados.inst, p?.instituicao)}
@@ -3006,17 +3194,17 @@ function formPessoa(p) {
   ${campoSel("categoria", "Categoria", ["Aluno", "Estagiário"], p?.categoria)}
   <fieldset><legend>Períodos que a pessoa usa</legend>${T.map(t => `<label class="ck"><input type="checkbox" name="periodos" value="${t}" ${per.includes(t) ? "checked" : ""}>${t}</label>`).join("")}</fieldset>
   <div class="duas" id="habitual" ${per.length > 1 ? "" : "hidden"}>${campoSel("per_ida", "Ida habitual", per, p?.per_ida)}${campoSel("per_volta", "Volta habitual", per, p?.per_volta)}</div>
-  <label>Validade do cadastro<input type="date" name="valido_ate" ${p?.valido_ate < est.hoje ? "" : `min="${est.hoje}"`} value="${p?.valido_ate || ""}"></label><small>${prazoCadastro(p?.valido_ate) === "venceu" ? "<b class=\"prazo venceu\">Cadastro vencido.</b> " : ""}${p ? "Para renovar, informe a nova data com a pessoa presente. " : ""}Vazio: o cadastro não vence.</small>
+  <label>Validade do cadastro<input type="date" name="valido_ate" ${p?.valido_ate < est.hoje ? "" : `min="${est.hoje}"`} value="${p?.valido_ate || ""}" ${p && !pode("renovar") ? "disabled" : ""}></label><small>${prazoCadastro(p?.valido_ate) === "venceu" ? "<b class=\"prazo venceu\">Cadastro vencido.</b> " : ""}${p ? pode("renovar") ? "Para renovar, informe a nova data com a pessoa presente. " : "Só o Master pode renovar. " : ""}Vazio: o cadastro não vence.</small>
   ${p ? '<small>Retirar um período cancela as viagens futuras nele e avisa a pessoa.</small>' : ""}</div>
   <div class="rodape">${err}<button class="pri">${p ? "Salvar cadastro" : "Cadastrar"}</button></div></form>
-  ${p && p.id !== est.eu.id ? `${btn("novopin", rotuloPin(p), `data-id="${p.id}"`)}${btn("ativo", p.inativo ? "Reativar" : "Desativar", `data-id="${p.id}" data-on="${p.inativo ? 1 : ""}"`)}${btn("excluir", "Excluir", `data-id="${p.id}"`, "sec perigo")}<br>` : ""}${btn("fechar", "Fechar")}`, !!p);
+  ${p && p.id !== est.eu.id ? `${btn("novopin", rotuloPin(p), `data-id="${p.id}"`)}${btn("ativo", p.inativo ? "Reativar" : "Desativar", `data-id="${p.id}" data-on="${p.inativo ? 1 : ""}"`)}${pode("excluir") ? btn("excluir", "Excluir", `data-id="${p.id}"`, "sec perigo") : ""}<br>` : ""}${btn("fechar", "Fechar")}`, !!p);
   dados.aberta = p?.id;
   for (const x of document.querySelectorAll("#lista .ln")) x.classList.toggle("atual", +x.dataset.id === dados.aberta);
 }
-const rotuloPin = p => p.papel === "admin" ? "Nova senha provisória" : "Voltar ao PIN padrão";
-const mostrarPin = (nome, r) => abrir(r.padrao
+const rotuloPin = p => p.papel === "admin" ? "Nova senha provisória" : est.pinCpf ? "Voltar ao PIN padrão" : "Gerar novo PIN";
+const mostrarPin = (nome, r, papel) => abrir(r.padrao
   ? `<h2 id="folha-titulo">PIN de ${esc(nome)}</h2><p>O PIN é formado pelos <b>seis primeiros números do CPF</b> da pessoa.</p><br><p>Ao entrar, ela precisa criar um PIN próprio. Peça que faça isso logo: até lá, quem souber o CPF consegue entrar no lugar dela.</p>${btn("fechar", "Entendi", "", "pri")}`
-  : `<h2 id="folha-titulo">Senha provisória de ${esc(nome)}</h2><p class="pin">${r.pin}</p><p>Anote e entregue só a esta pessoa. Ela não será mostrada de novo e será trocada no primeiro uso.</p>${btn("fechar", "Já anotei", "", "pri")}`);
+  : `<h2 id="folha-titulo">${papel === "admin" ? "Senha provisória" : "PIN provisório"} de ${esc(nome)}</h2><p class="pin">${r.pin}</p><p>Anote e entregue só a esta pessoa. ${papel === "admin" ? "A senha" : "O PIN"} aparece só agora. No primeiro acesso, a pessoa cria ${papel === "admin" ? "a própria" : "o próprio"}.</p>${btn("fechar", "Já anotei", "", "pri")}`);
 // Trajetos do aluno escolhido: mostra o que ele já tem no dia e oferece só os turnos do cadastro.
 const trechosIncluir = p => ["ida", "volta"].map(x => {
   const tem = T.find(t => dados.viagens[t][x].some(y => y.id === p.id));
@@ -3061,6 +3249,7 @@ function ajustarFolha() {
 
 const NAV = { aluno: [["inicio", "Início"], ["agenda", "Agenda"], ["onibus", "Ônibus"], ["avisos", "Avisos"], ["conta", "Conta"]], motorista: [["embarque", "Embarque"], ["rastreio", "Rastreamento"], ["conta", "Conta"]],
   admin: [["movimentacao", "Viagens"], ["pessoas", "Pessoas"], ["bloqueios", "Bloqueios"], ["comunicar", "Avisar"], ["ajustes", "Ajustes"]] };
+NAV.administrador = [...NAV.admin.slice(0, -1), ["conta", "Conta"]]; // os Ajustes são do Master
 const selo = () => est.naoLidas ? `<b class="selo" aria-label="${pl(est.naoLidas, "aviso novo", "avisos novos")}">${est.naoLidas > 9 ? "9+" : est.naoLidas}</b>` : "";
 // A barra continua na página ao trocar de tela, e a marca azul desliza até o ícone escolhido.
 function marcarNav(t) {
@@ -3101,7 +3290,7 @@ addEventListener("popstate", async e => {
   if (folha.open) { fechar(); if (onde.n !== s.n) { retomando = true; history.go(onde.n - s.n); return; } }
   onde = s;
   if (!est.eu || est.eu.trocar || est.termo?.pendente || tela === "escolher") return;
-  const telas = [...NAV[est.eu.papel].map(x => x[0]), ...(est.eu.papel === "admin" ? ["conta", "onibus"] : [])];
+  const telas = [...NAV[menuDe(est.eu)].map(x => x[0]), ...(est.eu.papel === "admin" ? ["conta", "onibus"] : [])];
   if (!telas.includes(s.t)) onde = { ...s, t: telas[0] };
   sel.clear();
   await desenhar(onde.t, true);
@@ -3121,16 +3310,16 @@ async function desenhar(t = tela, foco = false) {
   if (tela !== t) { if (aoLado()) fechar(); v.varios = false; marcados.clear(); }
   tela = t;
   registrar(t);
-  const nav = est.eu && !est.eu.trocar && !est.termo?.pendente && t !== "escolher" ? NAV[est.eu.papel] : null;
+  const nav = est.eu && !est.eu.trocar && !est.termo?.pendente && t !== "escolher" ? NAV[menuDe(est.eu)] : null;
   app.className = t !== "escolher" && est.eu && est.eu.papel !== "aluno" ? "largo" : "";
   h += t === "entrar" ? "" : LOGO;
   const barra = $("nav");
-  if (nav && barra?.dataset.papel === est.eu.papel) {
+  if (nav && barra?.dataset.papel === menuDe(est.eu)) {
     for (const x of [...app.children]) if (x !== barra) x.remove();
     barra.insertAdjacentHTML("beforebegin", h);
     const b = barra.querySelector('[data-v="avisos"]');
     if (b && (b.querySelector(".selo")?.outerHTML || "") !== selo()) { b.querySelector(".selo")?.remove(); b.insertAdjacentHTML("beforeend", selo()); }
-  } else app.innerHTML = h + (nav ? `<nav aria-label="Principal" data-papel="${est.eu.papel}"><div class="marca">${MARCA_H}</div>${nav.map(x => `<button data-a="ir" data-v="${x[0]}">${svg(`<g class="vazio-i">${ICO[x[0]]}</g><g class="cheio">${CHEIO[x[0]]}</g>`)}<span>${x[1]}</span>${x[0] === "avisos" ? selo() : ""}</button>`).join("")}</nav>` : "");
+  } else app.innerHTML = h + (nav ? `<nav aria-label="Principal" data-papel="${menuDe(est.eu)}"><div class="marca">${MARCA_H}</div>${nav.map(x => `<button data-a="ir" data-v="${x[0]}">${svg(`<g class="vazio-i">${ICO[x[0]]}</g><g class="cheio">${CHEIO[x[0]]}</g>`)}<span>${x[1]}</span>${x[0] === "avisos" ? selo() : ""}</button>`).join("")}</nav>` : "");
   marcarNav(t);
   pintarVivo();
   pintar();
@@ -3149,7 +3338,7 @@ async function iniciar(entrou) {
   const e = est.eu, [, alvo, dono] = ALVO.exec(location.hash) || [];
   // A notificação pode ser de outro cadastro da mesma pessoa.
   if (e && !e.trocar && +dono && +dono !== e.id && tx.fase !== "ativo" && est.perfis?.some(x => x.id === +dono)) { await api("POST", "/api/perfil", { id: +dono }); return iniciar(); }
-  await desenhar(!e ? (est.configurar ? "configurar" : "entrar") : e.trocar ? "trocar" : est.termo?.pendente ? "termo" : entrou === true && est.perfis?.length > 1 && !dono ? "escolher" : alvo && e.papel === "aluno" ? alvo : e.papel === "motorista" && (nesteAparelho() || tx.fase === "ativo") ? "rastreio" : NAV[e.papel][0][0], true);
+  await desenhar(!e ? (est.configurar ? "configurar" : "entrar") : e.trocar ? "trocar" : est.termo?.pendente ? "termo" : entrou === true && est.perfis?.length > 1 && !dono ? "escolher" : alvo && e.papel === "aluno" ? alvo : e.papel === "motorista" && (nesteAparelho() || tx.fase === "ativo") ? "rastreio" : NAV[menuDe(e)][0][0], true);
   if (alvo && tela === alvo) history.replaceState(history.state, "", location.pathname); // o próximo acesso volta a abrir no Início
 }
 addEventListener("hashchange", () => { if (ALVO.test(location.hash)) iniciar(); }); // toque na notificação com o sistema já aberto
@@ -3282,7 +3471,7 @@ const ACOES = {
   ordenar: d => { v.desc = v.ord === d.c && !v.desc; v.ord = d.c; mostrarLista(); $(`[data-a=ordenar][data-c=${d.c}]`).focus({ preventScroll: true }); },
   varios: () => { if (aoLado()) fechar(); v.varios = !v.varios; marcados.clear(); mostrarLista(); $(v.varios ? "[data-a=todos]" : "[data-a=varios]")?.focus({ preventScroll: true }); },
   todos: () => {
-    const l = filtradas().filter(p => p.id !== est.eu.id), tirar = l.every(p => marcados.has(p.id));
+    const l = filtradas().filter(p => !fixo(p)), tirar = l.every(p => marcados.has(p.id));
     for (const p of l) tirar ? marcados.delete(p.id) : marcados.add(p.id);
     mostrarLista(); $("[data-a=todos]")?.focus({ preventScroll: true });
   },
@@ -3302,8 +3491,8 @@ const ACOES = {
     if (![...s.options].some(o => o.value === r.nome)) { s.add(new Option(r.nome)); dados.inst.push(r.nome); }
     s.value = r.nome; i.value = ""; s.focus();
   },
-  novopin: d => { const p = dados.pessoas.find(p => p.id === +d.id); confirmar(rotuloPin(p) + "?", p.papel === "admin" ? `${p.nome} precisará entrar de novo com a senha que será mostrada.` : `${p.nome} precisará entrar de novo com os seis primeiros números do CPF e criar outro PIN.`, "novopin2", `data-id="${p.id}"`, rotuloPin(p)); },
-  novopin2: async d => { const p = dados.pessoas.find(p => p.id === +d.id), r = await api("POST", `/api/admin/pessoas/${p.id}/pin`); await desenhar(); mostrarPin(p.nome, r); },
+  novopin: d => { const p = dados.pessoas.find(p => p.id === +d.id); confirmar(rotuloPin(p) + "?", p.papel === "admin" ? `${p.nome} precisará entrar de novo com a senha que será mostrada.` : est.pinCpf ? `${p.nome} precisará entrar de novo com os seis primeiros números do CPF e criar outro PIN.` : `O PIN atual de ${p.nome} deixa de valer. A pessoa entra com o PIN que será mostrado e cria outro.`, "novopin2", `data-id="${p.id}"`, rotuloPin(p)); },
+  novopin2: async d => { const p = dados.pessoas.find(p => p.id === +d.id), r = await api("POST", `/api/admin/pessoas/${p.id}/pin`); await desenhar(); mostrarPin(p.nome, r, p.papel); },
   ativo: async d => {
     const p = dados.pessoas.find(p => p.id === +d.id);
     if (d.on) { await api("POST", `/api/admin/pessoas/${p.id}/ativo`, { ativo: true }); return depois(p.nome + " foi reativado."); }
@@ -3333,7 +3522,17 @@ const ACOES = {
     const o = dados.feriados.find(o => o.chave === d.c), r = await api("PUT", "/api/admin/feriados", { chave: o.chave, ano: o.ano, ativo: false, todos: !!d.todos });
     await depois(`${o.nome}: haverá ônibus ${d.todos ? "a partir de" : "em"} ${o.ano}. ${pl(r.avisados, "pessoa avisada", "pessoas avisadas")}.`);
   },
-  copiar: async () => { $("#copias").innerHTML = linhasCopias(await api("POST", "/api/admin/copias")); avisar("Cópia feita."); },
+  ajuste: d => { v.ajuste = d.v; return desenhar(tela, true); },
+  copiar: async () => { await api("POST", "/api/admin/copias"); await depois("Cópia feita. Ficam guardadas as duas mais recentes."); },
+  baixarcopia: d => abrir(`<h2 id="folha-titulo">Baixar a cópia de ${esc(d.q)}?</h2><p>O arquivo tem CPF e telefone de todas as pessoas. Guarde em lugar seguro e não envie por WhatsApp ou e-mail.</p>
+    <form data-f="baixarcopia" data-n="${esc(d.n)}">${campoSenha()}${err}<button class="pri">Baixar cópia</button></form>${btn("fechar", "Cancelar")}`),
+  maisregistro: async (d, b) => { const l = await buscaRegistro(d.antes); b.remove(); $("#registro").insertAdjacentHTML("beforeend", linhasRegistro(l) + maisRegistro(l)); },
+  desconectar: d => confirmar(`Desconectar ${d.nome}?`, "A pessoa sai de todos os aparelhos e precisa entrar de novo. O PIN ou a senha não mudam.", "desconectar2", `data-id="${d.id}"`, "Desconectar", true),
+  desconectar2: async d => { await api("POST", "/api/admin/acessos/encerrar", { id: +d.id }); await depois("Pessoa desconectada."); },
+  todosfora: () => confirmar("Desconectar todos?", "Todos precisam entrar de novo, menos você neste aparelho. Motoristas transmitindo uma viagem continuam conectados. Os PINs e as senhas não mudam: se desconfia de um deles, gere outro em Pessoas.", "todosfora2", "", "Desconectar todos", true),
+  todosfora2: async () => { const r = await api("POST", "/api/admin/desconectar"); await depois(pl(r.pessoas, "pessoa desconectada", "pessoas desconectadas") + "."); },
+  passar: () => abrir(`<h2 id="folha-titulo">Passar o Master</h2><p>A pessoa escolhida passa a controlar os Ajustes e os administradores. Você continua como Administrador, e só ela poderá devolver o comando.</p>
+    <form data-f="passar">${campoSel("id", "Novo Master", [["", "Escolha a pessoa"], ...dados.outros.map(p => [String(p.id), p.nome])], "", "required")}${campoSenha()}${err}<button class="pri risco">Passar o Master</button></form>${btn("fechar", "Cancelar")}`),
   restaurar: d => abrir(`<h2 id="folha-titulo">Restaurar a cópia de ${esc(d.q)}?</h2><p>Todos os dados voltam a ser como eram nesse momento. O que foi feito depois se perde: cadastros, programações, presenças, bloqueios e ajustes. Pessoas excluídas depois da cópia voltam a aparecer.</p><br>
     <p>Todos precisam entrar de novo, com o PIN ou a senha que usavam naquele momento. Antes de restaurar, o sistema guarda uma cópia do estado atual, para você poder voltar atrás.</p><br>
     <form data-f="restaurar" data-n="${esc(d.n)}"><label>Sua senha atual (nesta demonstração: demonstracao)<input name="senha" type="password" autocomplete="current-password" maxlength="200" required></label>${err}<button class="pri risco">Restaurar esta cópia</button></form>${btn("fechar", "Cancelar")}`),
@@ -3341,7 +3540,7 @@ const ACOES = {
   desbloquear2: async d => { const r = await api("DELETE", "/api/admin/bloqueios/" + d.id); await depois(`Bloqueio removido. ${pl(r.avisados, "pessoa avisada", "pessoas avisadas")}.`); },
 };
 const FORMS = {
-  entrar: async f => { f.senha.type = "password"; f.querySelector("[data-a=ver]").innerHTML = svg(OLHO); await api("POST", "/api/entrar", { cpf: f.cpf.value, senha: f.senha.value }); await iniciar(true); },
+  entrar: async f => { f.senha.type = "password"; f.querySelector("[data-a=ver]").innerHTML = svg(OLHO); await api("POST", "/api/entrar", { cpf: f.cpf.value, senha: f.senha.value }).catch(async e => { await recusado(f, e); throw e; }); await iniciar(true); },
   configurar: async f => { await api("POST", "/api/configurar", { codigo: f.codigo.value, nome: f.nome.value, cpf: f.cpf.value, senha: f.senha.value }); await iniciar(); },
   pin: async f => {
     if (f.novo.value !== f.novo2.value) throw new Error("Digite o mesmo valor nos dois campos.");
@@ -3370,11 +3569,11 @@ const FORMS = {
     d.periodos = [...f.querySelectorAll("[name=periodos]:checked")].map(x => x.value);
     if (f.dataset.id) {
       const p = dados.pessoas.find(p => p.id === +f.dataset.id);
-      if (p.papel === "aluno" && (d.valido_ate || null) !== p.valido_ate) { await api("POST", `/api/admin/pessoas/${p.id}/renovar`, { ate: d.valido_ate || null }); p.valido_ate = d.valido_ate || null; }
+      if (p.papel === "aluno" && pode("renovar") && (d.valido_ate || null) !== p.valido_ate) { await api("POST", `/api/admin/pessoas/${p.id}/renovar`, { ate: d.valido_ate || null }); p.valido_ate = d.valido_ate || null; }
       await api("PUT", "/api/admin/pessoas/" + f.dataset.id, d); return depois("Cadastro salvo."); }
     const r = await api("POST", "/api/admin/pessoas", d);
     if (!r.pin && !r.padrao) return depois(`${d.nome} tem mais um cadastro e entra com o mesmo PIN ou senha que já usa.`);
-    await desenhar(); mostrarPin(d.nome, r);
+    await desenhar(); mostrarPin(d.nome, r, d.papel);
   },
   bloqueio: async f => { const r = await api("POST", "/api/admin/bloqueios", { de: f.de.value, ate: f.ate.value, motivo: f.motivo.value, anual: f.anual.value === "1" }); await depois(`${f.anual.value === "1" ? "Data bloqueada todos os anos" : "Período bloqueado"}. ${pl(r.avisados, "pessoa avisada", "pessoas avisadas")}.`); },
   feriado: async f => {
@@ -3389,17 +3588,71 @@ const FORMS = {
   },
   avisovarios: async f => { const r = await api("POST", "/api/admin/comunicados", { ids: recebem().map(p => p.id), titulo: f.titulo.value, texto: f.texto.value }); await fimLote(`Aviso enviado para ${pl(r.enviados, "pessoa", "pessoas")}.`); },
   comunicado: async f => { const r = await api("POST", "/api/admin/comunicados", { dest: f.dest.value, titulo: f.titulo.value, texto: f.texto.value }); await depois(`Comunicado publicado para ${pl(r.enviados, "pessoa", "pessoas")}.`); },
+  // Cada parte dos Ajustes envia só os campos que tem; o resto continua como está.
   config: async f => {
-    const c = { prazos: {}, responsavel: f.responsavel.value, contato: f.contato.value, retencaoMeses: +f.retencao.value, toleranciaRastreio: +f.tolerancia.value, termo: f.termo.value };
-    for (const t of T) { c.prazos[t] = {}; for (const d of ["ida", "volta"]) {
-      const g = n => f.elements[`${n}.${t}.${d}`].value;
-      c.prazos[t][d] = { hora: g("hora"), vespera: g("vesp") === "1" };
-    } }
+    const c = {}, tem = f.elements;
+    if (tem.termo) {
+      c.termo = f.termo.value; c.prazos = {}; c.pausa = { ativa: f.pausa.checked, recado: f.recado.value };
+      c.toleranciaRastreio = +f.tolerancia.value;
+      for (const t of T) { c.prazos[t] = {}; for (const d of ["ida", "volta"]) {
+        const g = n => tem[`${n}.${t}.${d}`].value;
+        c.prazos[t][d] = { hora: g("hora"), vespera: g("vesp") === "1" };
+      } }
+    }
+    if (tem.pinInicial) {
+      c.pinInicial = tem.pinInicial.value; c.acesso = {}; c.permissoes = Object.fromEntries(PODERES.map(([x]) => [x, tem["pode." + x].checked]));
+      for (const p in LIMITE_ACESSO) c.acesso[p] = +tem["tempo." + p].value * (tem["unid." + p].value === "d" ? 24 : 1);
+    }
+    if (tem.retencao) c.retencaoMeses = +f.retencao.value;
     await api("PUT", "/api/admin/config", c);
-    est.privacidade = { responsavel: c.responsavel, contato: c.contato, retencaoMeses: c.retencaoMeses };
+    if (c.retencaoMeses) est.privacidade.retencaoMeses = c.retencaoMeses;
+    if (c.pausa) est.pausa = c.pausa.ativa ? c.pausa.recado : null;
+    if (c.pinInicial) est.pinCpf = c.pinInicial === "cpf";
     await depois("Ajustes salvos.");
   },
+  registro: async f => { const l = await buscaRegistro(); $("#registro").innerHTML = linhasRegistro(l) + maisRegistro(l) || "Nada encontrado. Mude o nome ou as datas."; },
+  baixarcopia: async f => {
+    const r = await api("POST", "/api/admin/copias/baixar", { nome: f.dataset.n, senha: f.senha.value }), l = document.createElement("a");
+    l.href = URL.createObjectURL(new Blob([r.base64 ? Uint8Array.from(atob(r.base64), x => x.charCodeAt(0)) : r.texto]));
+    l.download = r.nome; l.click();
+    setTimeout(() => URL.revokeObjectURL(l.href), 60000);
+    fechar(); avisar("Cópia baixada. Guarde o arquivo em lugar seguro.");
+  },
+  passar: async f => { await api("POST", "/api/admin/master", { id: +f.elements.id.value, senha: f.senha.value }); fechar(); v.ajuste = "regras"; await iniciar(); avisar("Pronto. Agora você é Administrador."); },
 };
+// Entrada: o CPF é conferido assim que fica completo; o PIN, só depois de tocar em Entrar.
+const soNumeros = t => t.replace(/\D/g, ""), consultas = new Map();
+function cpfCerto(n) {
+  const dig = k => { let s = 0; for (let i = 0; i < k; i++) s += +n[i] * (k + 1 - i); return s * 10 % 11 % 10; };
+  return n.length === 11 && !/^(\d)\1+$/.test(n) && dig(9) === +n[9] && dig(10) === +n[10];
+}
+// true: tem cadastro; false: não tem; null: sem resposta (internet ou limite de consultas).
+function consultarCpf(n) {
+  if (!cpfCerto(n)) return Promise.resolve(false);
+  if (!consultas.has(n)) consultas.set(n, api("POST", "/api/cpf", { cpf: n }).then(r => typeof r.cadastrado === "boolean" ? r.cadastrado : null, () => null).then(r => { if (!r) consultas.delete(n); return r; }));
+  return consultas.get(n);
+}
+const erroCpf = n => cpfCerto(n) ? "CPF não cadastrado. Confira os números ou procure a Sec. de Educação." : "CPF inválido. Confira os números.";
+function tremer(f, campos, msg) {
+  for (const c of [f.cpf, f.senha]) c.removeAttribute("aria-invalid");
+  for (const c of campos) {
+    const x = c.closest(".olho") || c;
+    c.setAttribute("aria-invalid", "true");
+    x.classList.remove("treme"); void x.offsetWidth; x.classList.add("treme"); // recomeça a cada vez
+  }
+  f.querySelector(".erro").textContent = msg;
+}
+async function conferirCpf(f) {
+  const n = soNumeros(f.cpf.value);
+  if (n.length < 11) return;
+  if (await consultarCpf(n) === false && f.isConnected && soNumeros(f.cpf.value) === n) tremer(f, [f.cpf], erroCpf(n));
+}
+async function recusado(f, e) {
+  if (!/^CPF ou PIN incorreto/.test(e.message)) return;
+  const n = soNumeros(f.cpf.value), tem = await consultarCpf(n);
+  if (tem !== null) e.message = tem ? "PIN incorreto. Confira e tente de novo." : erroCpf(n);
+  tremer(f, tem === null ? [f.cpf, f.senha] : [tem ? f.senha : f.cpf], e.message);
+}
 // Leva até o campo com problema e marca em vermelho.
 function apontar(f, msg) {
   const [n] = [["cpf", /CPF/], ["nome", /nome/i], ["tel", /telefone/i], ["periodos", /per[ií]odo/i], ["valido_ate", /validade/i]].find(([n, r]) => r.test(msg) && f.elements[n]) || [];
@@ -3435,8 +3688,19 @@ const cpf = t => t.replace(/\D/g, "").slice(0, 11).replace(/(\d{3})(?=\d)/, "$1.
 const tel = t => t.replace(/\D/g, "").slice(0, 11).replace(/^(\d{2})(?=\d)/, "($1) ").replace(/(\d)(?=\d{4}$)/, "$1-");
 document.addEventListener("input", e => {
   const t = e.target;
+  const entrada = t.form?.dataset.f === "entrar" && t.form;
+  if (entrada && (t.name === "cpf" || t.hasAttribute("aria-invalid"))) { for (const x of entrada.querySelectorAll("[aria-invalid]")) x.removeAttribute("aria-invalid"); entrada.querySelector(".erro").textContent = ""; }
   t.removeAttribute("aria-invalid");
-  if ("cpf" in t.dataset) t.value = cpf(t.value);
+  if ("cpf" in t.dataset) {
+    // O cursor fica onde a pessoa está mexendo, para trocar só o número errado.
+    const antes = soNumeros(t.value.slice(0, t.selectionStart)).length, novo = cpf(t.value);
+    if (novo !== t.value) {
+      t.value = novo;
+      let i = 0; for (let k = 0; k < antes && i < novo.length; i++) if (/\d/.test(novo[i])) k++;
+      if (document.activeElement === t) t.setSelectionRange(i, i);
+    }
+    if (entrada) conferirCpf(entrada);
+  }
   if ("tel" in t.dataset) t.value = tel(t.value);
   if ("num" in t.dataset) t.value = t.value.replace(/\D/g, "");
   if (t.id === "busca") { v.busca = t.value; mostrarLista(); }
@@ -3487,6 +3751,7 @@ async function conferir(voltou) {
   if (document.hidden || !est.hoje) return;
   if (tela === "inicio" && est.eu) pintarTrilha();
   const id = est.eu?.id, r = await pedir("GET", "/api/estado").then(r => r.json()).catch(() => null);
+  if (id) if (r?.eu === null && est.eu?.id === id) { fechar(); await iniciar(); return avisar("Seu tempo de acesso terminou. Entre de novo."); }
   // Em outro dia, recarrega as datas.
   if (voltou && r?.hoje && r.hoje !== est.hoje && !folha.open) return iniciar();
   if (!id || est.eu?.trocar || !r?.eu || r.eu.id !== id || est.eu?.id !== id || r.naoLidas === est.naoLidas) return;

@@ -40,8 +40,8 @@ async function montar(quando = "2026-12-21T06:00:00-03:00") {
   const adm = cliente();
   ok(await adm("POST", "/api/configurar", { codigo: "codigo-teste", nome: "Adm", cpf: CPF[0], senha: "senha-bem-longa" }));
   const novo = async (nome, cpf, papel = "aluno") => {
-    const id = ok(await adm("POST", "/api/admin/pessoas", { papel, nome, cpf, tel: "84999990000", instituicao: "UFRN", categoria: "Aluno", periodos: ["Manhã", "Noite"] })).id, c = cliente();
-    ok(await c("POST", "/api/entrar", { cpf, senha: cpf.slice(0, 6) }));
+    const { id, pin } = ok(await adm("POST", "/api/admin/pessoas", { papel, nome, cpf, tel: "84999990000", instituicao: "UFRN", categoria: "Aluno", periodos: ["Manhã", "Noite"] })), c = cliente();
+    ok(await c("POST", "/api/entrar", { cpf, senha: pin }));
     ok(await c("POST", "/api/trocar-pin", { novo: "739251", ciente: true }));
     return Object.assign(c, { id, entrar: async () => ok(await c("POST", "/api/entrar", { cpf, senha: "739251" })) });
   };
@@ -223,4 +223,13 @@ test("registros antigos do rastreamento recebem os nomes novos e a trava continu
   assert.deepEqual((await pg.query("SELECT turno,status FROM transporte.rastreamento_viagens ORDER BY dia")).rows, [{ turno: "Noite", status: "encerrada" }, { turno: "Manhã", status: "ativa" }]);
   await assert.rejects(pg.query("UPDATE transporte.rastreamento_viagens SET turno='Tarde' WHERE status='ativa'"), /não pode mudar/);
   await assert.rejects(pg.query("INSERT INTO transporte.rastreamento_viagens(motorista_id,dia,turno,dir,latitude,longitude,iniciada_em,atualizado_em) VALUES(1,'2026-12-22','Matutino','volta',1,1,now(),now())"), /turno_check/);
+});
+
+test("desconectar todos não derruba o motorista que está transmitindo", async () => {
+  const { adm, novo } = await montar(), m = await novo("Moto", CPF[1], "motorista"), p = await novo("Parado", CPF[2], "motorista"), a = await novo("Ana", CPF[3]), eu = async x => ok(await x("GET", "/api/estado")).eu;
+  const v = ok(await m("POST", "/api/rastreio/iniciar", { ...VIAGEM, pos: pos() }));
+  assert.equal(ok(await adm("POST", "/api/admin/desconectar", {})).pessoas, 2);
+  assert.ok(await eu(m)); assert.equal(await eu(p), null); assert.equal(await eu(a), null); assert.ok(await eu(adm));
+  ok(await m("POST", "/api/rastreio/encerrar", { id: v.id }));
+  assert.equal(ok(await adm("POST", "/api/admin/desconectar", {})).pessoas, 1); assert.equal(await eu(m), null);
 });

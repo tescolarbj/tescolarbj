@@ -78,7 +78,7 @@ button.op{width:100%;text-align:left;background:var(--sf);min-height:54px}
 .op[aria-current]{border-color:var(--azt);font-weight:700}
 .op input,.ck input{width:22px;height:22px;margin:0;flex:none;accent-color:var(--azt)}
 .ck{display:flex;gap:10px;align-items:center;margin:14px 0}
-.duas{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,160px),1fr));gap:0 10px}.duas>*{min-width:0}
+.tempo{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0 8px;align-items:end}.duas{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,160px),1fr));gap:0 10px}.duas>*{min-width:0}
 
 .cal{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;text-align:center}
 .cal button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;min-height:52px;padding:2px 0;border-radius:14px;border:2px solid transparent}
@@ -692,3 +692,10 @@ html{-webkit-tap-highlight-color:transparent}
 @media(hover:none){nav button:not([aria-current]):hover{background:none}main button:active,main a:active,main summary:active,dialog button:active,.topo-acs button:active{opacity:.7}}
 /* No computador, a faixa do ônibus a caminho fica na linha do primeiro item do menu, com a mesma altura. */
 @media screen and (min-width:900px) and (min-height:480px){.inicio #trilha:has(.via){margin-top:-10px}.inicio .faixa.via,.inicio .faixa.via .pista{height:52px}}
+/* Login recusado: a caixa vibra. */
+@media(prefers-reduced-motion:no-preference){.treme{animation:treme .45s}}
+@keyframes treme{15%,55%{transform:translateX(-7px)}35%,75%{transform:translateX(7px)}90%{transform:translateX(-3px)}}
+
+/* Ajustes do Master em três partes */
+main>.abas.partes{max-width:none;margin:0 0 8px}#registro .bot,#copias+.bot,.copias+.sec,.bx>.nota+.bot,.bx>.nota+#copias{margin-top:12px}#registro{margin-top:12px}main>form+h2{margin-top:28px}
+.topo-dia+.nota.alerta{margin-top:12px}dialog p+form{margin-top:14px}

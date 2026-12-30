@@ -7,6 +7,10 @@ const PRAZOS = {
 export const CONFIG_PADRAO = {
   prazos: PRAZOS,
   retencaoMeses: 12,
+  acesso: { admin: 12, motorista: 12, aluno: 720 }, // horas até precisar entrar de novo
+  permissoes: { excluir: true, renovar: true, bloquear: true, avisar: true, relatorios: true }, // o que o Administrador pode fazer; o Master pode tudo
+  pinInicial: "sorteado", // ou "cpf": os seis primeiros números
+  pausa: { ativa: false, recado: "" },
   toleranciaRastreio: 15,
   responsavel: "",
   contato: "",
@@ -44,23 +48,25 @@ export const criarBanco = (consultar, transacao) => ({ ...ligar(consultar), tran
 export const lerConfig = async con => { const l = await con.um("SELECT valor FROM config WHERE chave='geral'"); return l ? JSON.parse(l.valor) : null; };
 export const gravarConfig = (con, v) => con.run("INSERT INTO config(chave,valor) VALUES('geral',?) ON CONFLICT(chave) DO UPDATE SET valor=excluded.valor", JSON.stringify(v));
 
-// Cópias de segurança: ficam no próprio banco. Acessos abertos, aparelhos e o registro de ações não entram.
+// Cópias de segurança: ficam no próprio banco, as duas mais recentes. Ao chegar uma nova, a mais antiga sai, para não encher o plano gratuito.
+// Acessos abertos, aparelhos e o registro de ações não entram.
 const COPIADAS = ["usuarios", "termos", "excecoes", "repeticoes", "bloqueios", "feriados", "presencas", "comunicados", "notificacoes", "instituicoes"];
 export function gerirCopias(con) {
   const hora = ms => new Date(ms).toLocaleString("sv-SE", { timeZone: "America/Fortaleza" });
   const TIPOS = { diaria: "Automática", manual: "Feita pela administração", "antes-de-restaurar": "Antes de uma restauração" };
-  const criar = (tipo, agora) => con.q(`INSERT INTO copias(nome,quando,tipo,dados) SELECT ?::text, ?::text, ?::text, json_build_object(
+  const criar = async (tipo, agora) => { const nome = `${hora(agora).replace(/[: ]/g, "-")}-${tipo}-${crypto.randomUUID().slice(0, 4)}`; await con.q(`INSERT INTO copias(nome,quando,tipo,dados) SELECT ?::text, ?::text, ?::text, json_build_object(
     ${COPIADAS.map(t => `'${t}', (SELECT COALESCE(json_agg(x), '[]'::json) FROM ${t} x)`).join(",\n    ")},
-    'config', (SELECT COALESCE(json_agg(x), '[]'::json) FROM config x WHERE x.chave='geral'))::text`, `${hora(agora).replace(/[: ]/g, "-")}-${tipo}-${crypto.randomUUID().slice(0, 4)}`, hora(agora).slice(0, 16).replace(" ", "T"), tipo);
+    'config', (SELECT COALESCE(json_agg(x), '[]'::json) FROM config x WHERE x.chave='geral'))::text`, nome, hora(agora).slice(0, 16).replace(" ", "T"), tipo); return nome; };
+  const manter = () => con.q("DELETE FROM copias WHERE id NOT IN (SELECT id FROM copias ORDER BY id DESC LIMIT 2)");
   return {
     listar: async () => (await con.q("SELECT nome, quando, tipo FROM copias ORDER BY quando DESC, id DESC")).map(c => ({ ...c, tipo: TIPOS[c.tipo] })),
-    criar,
-    // Uma por dia. Ficam as 14 diárias mais novas; as demais saem depois de 14 dias.
+    criar, manter,
+    ler: async nome => ({ nome: `transporte-${nome}.json`, texto: (await con.um("SELECT dados FROM copias WHERE nome=?", nome)).dados }),
+    // Uma por dia, se ainda não houver outra de hoje.
     async diaria(agora) {
-      if (await con.um("SELECT 1 FROM copias WHERE tipo='diaria' AND quando>=?", hora(agora).slice(0, 10))) return;
+      if (await con.um("SELECT 1 FROM copias WHERE quando>=?", hora(agora).slice(0, 10))) return;
       await criar("diaria", agora);
-      await con.q("DELETE FROM copias WHERE tipo='diaria' AND id NOT IN (SELECT id FROM copias WHERE tipo='diaria' ORDER BY id DESC LIMIT 14)");
-      await con.q("DELETE FROM copias WHERE tipo<>'diaria' AND quando<?", hora(agora - 14 * 864e5).slice(0, 10));
+      await manter();
     },
     // Roda dentro da transação do pedido: se algo falhar, nada muda.
     async restaurar(nome) {

@@ -32,8 +32,8 @@ async function confere(segredo, hash) {
   return timingSafeEqual(await scryptP(segredo, Buffer.from(sal, "hex"), 32), Buffer.from(h, "hex"));
 }
 const HASH_FALSO = await gerarHash(randomBytes(16).toString("hex"));
-// Aluno e motorista começam com os seis primeiros números do CPF e criam um PIN próprio no primeiro acesso.
-// A administração recebe uma senha provisória sorteada, porque o acesso dela alcança os dados de todos.
+// Todos começam com um PIN ou senha provisória e criam o próprio no primeiro acesso. O PIN é sorteado; o Master pode
+// escolher, para alunos e motoristas, os seis primeiros números do CPF. A administração recebe sempre uma senha sorteada.
 export const pinPadrao = cpf => cpf.slice(0, 6);
 export const novoPin = () => {
   let p;
@@ -148,6 +148,8 @@ function nucleo({ con, relogio, codigo, contadas = null, aparelhos = [], sinais 
 
   // Aplica a mudança, compara antes/depois e desfaz tudo se um prazo for violado.
   async function alterarProgramacao(eu, dias, mudar) {
+    const { pausa } = (await config());
+    exigir(!pausa.ativa, "A programação está em pausa. " + pausa.recado, 409);
     return await (await transacao(async () => {
       const h = hoje(), futuro = () => contexto(h, "9999-12-31"), antes = (await futuro()), t = agora(), { prazos } = (await config());
       await mudar(antes);
@@ -182,11 +184,11 @@ function nucleo({ con, relogio, codigo, contadas = null, aparelhos = [], sinais 
     return [...new Set(dias)].sort();
   }
 
-  function diaDoAluno(eu, dia, ctx, prazos) {
+  function diaDoAluno(eu, dia, ctx, prazos, pausa) {
     let r = R.resolver(eu.id, dia, ctx);
     const t = agora();
     if (r.estado !== "sem-transporte" && vencidoEm(eu, dia)) r = { dia, estado: "vencido", op: null, ida: null, volta: null };
-    const editavel = !["sem-transporte", "vencido"].includes(r.estado) && dia >= hoje() &&
+    const editavel = !pausa.ativa && !["sem-transporte", "vencido"].includes(r.estado) && dia >= hoje() &&
       JSON.parse(eu.periodos).some(p => DIRECOES.some(x => t < R.limite(dia, p, x, prazos)));
     return { ...r, editavel, prazoIda: R.limite(dia, r.ida || eu.per_ida, "ida", prazos), prazoVolta: R.limite(dia, r.volta || eu.per_volta, "volta", prazos),
       repeticoes: R.repeticoesDoDia(ctx.rep.get(eu.id) || [], dia) };
@@ -292,11 +294,27 @@ function nucleo({ con, relogio, codigo, contadas = null, aparelhos = [], sinais 
     exigir(l.n <= max, "Muitas tentativas. Aguarde 15 minutos e tente de novo.", 429);
   }
   async function abrirSessao(c, u) {
-    const token = randomBytes(32).toString("hex"), seg = u.papel === "aluno" ? 30 * 86400 : 12 * 3600;
+    const token = randomBytes(32).toString("hex"), seg = (await config()).acesso[u.papel] * 3600;
     (await run("INSERT INTO sessoes(token,usuario,expira) VALUES(?,?,?)", sha(token), u.id, relogio() + seg * 1000));
     c.sessao = token;
   }
   const semAdmin = async () => !(await um("SELECT 1 FROM usuarios WHERE papel='admin'"));
+  // O Master é o primeiro administrador ativo. Fica anotado em config para não mudar se outro mais antigo voltar.
+  const idMaster = async () => {
+    const id = Number((await um("SELECT valor FROM config WHERE chave='master'"))?.valor);
+    if (id && (await um("SELECT 1 AS x FROM usuarios WHERE id=? AND papel='admin' AND inativo_desde IS NULL", id))) return id;
+    const p = (await um("SELECT id FROM usuarios WHERE papel='admin' AND inativo_desde IS NULL ORDER BY id LIMIT 1"));
+    if (!p) return 0;
+    (await run("INSERT INTO config(chave,valor) VALUES('master',?) ON CONFLICT(chave) DO UPDATE SET valor=excluded.valor", String(p.id)));
+    return Number(p.id);
+  };
+  const ehMaster = async u => u.papel === "admin" && u.id === (await idMaster());
+  const soMaster = async (eu, ...l) => exigir(!l.some(u => u.papel === "admin" && u.id !== eu.id) || (await ehMaster(eu)), "Só o Master pode criar, alterar ou remover administradores.", 403);
+  // O Master decide o que os administradores podem fazer; ele próprio pode tudo.
+  const PODERES = ["excluir", "renovar", "bloquear", "avisar", "relatorios"];
+  const poderes = async u => { const m = (await ehMaster(u)), p = (await config()).permissoes; return Object.fromEntries(PODERES.map(x => [x, m || p[x] !== false])); };
+  const exigirPoder = async (u, x) => exigir((await poderes(u))[x], "O Master não liberou esta ação para administradores.", 403);
+  const pinPeloCpf = async papel => papel !== "admin" && (await config()).pinInicial === "cpf";
   function validarSegredo(s, papel, cpf) {
     if (papel === "admin") exigir(typeof s === "string" && s.length >= 10 && s.length <= 200, "A senha da administração precisa ter ao menos 10 caracteres.");
     else {
@@ -310,8 +328,9 @@ function nucleo({ con, relogio, codigo, contadas = null, aparelhos = [], sinais 
   const rotas = [
     ...onibus.rotas,
     ["GET", "/api/estado", null, async c => {
-      const { responsavel, contato, retencaoMeses } = (await config());
-      return { demo, configurar: (await semAdmin()), eu: c.eu ? publico(c.eu) : null, perfis: c.eu ? (await cadastros(c.eu)).filter(u => !u.inativo_desde).map(publico) : [], hoje: hoje(), privacidade: { responsavel, contato, retencaoMeses },
+      const { responsavel, contato, retencaoMeses, pausa, pinInicial } = (await config());
+      return { demo, configurar: (await semAdmin()), eu: c.eu ? { ...publico(c.eu), master: (await ehMaster(c.eu)), pode: c.eu.papel === "admin" ? (await poderes(c.eu)) : undefined } : null,
+        pausa: c.eu && pausa.ativa ? pausa.recado : null, pinCpf: c.eu?.papel === "admin" && pinInicial === "cpf", perfis: c.eu ? (await cadastros(c.eu)).filter(u => !u.inativo_desde).map(publico) : [], hoje: hoje(), privacidade: { responsavel, contato, retencaoMeses },
         termo: c.eu?.papel === "aluno" ? (await situacaoTermo(c.eu)) : null,
         naoLidas: c.eu ? (await um(`SELECT COUNT(*)::int n FROM notificacoes WHERE lida=0 AND ${DA_PESSOA}`, c.eu.cpf, c.eu.papel === "admin")).n : 0 };
     }],
@@ -344,6 +363,13 @@ function nucleo({ con, relogio, codigo, contadas = null, aparelhos = [], sinais 
       (await abrirSessao(c, u));
       if (u.papel !== "aluno") (await registrar(u.id, "Entrou no sistema"));
       return {};
+    }],
+    // A tela de entrada confere o CPF antes do PIN. O limite por conexão impede testar listas de CPFs; passou dele, a tela volta ao aviso geral.
+    ["POST", "/api/cpf", null, async c => {
+      const cpf = String(c.b.cpf || "").replace(/\D/g, "").slice(0, 11);
+      if (!R.cpfValido(cpf)) return { cadastrado: false };
+      (await reservar("consulta:" + c.ip, 30));
+      return { cadastrado: !!(await um("SELECT 1 AS x FROM usuarios WHERE cpf=? AND inativo_desde IS NULL LIMIT 1", cpf)) };
     }],
     ["POST", "/api/sair", "todos", async c => { (await run("DELETE FROM sessoes WHERE token=?", c.token)); c.sessao = ""; return {}; }],
     ["POST", "/api/perfil", "todos", async c => {
@@ -400,14 +426,14 @@ function nucleo({ con, relogio, codigo, contadas = null, aparelhos = [], sinais 
 
     // --- Aluno ---
     ["GET", "/api/inicio", "aluno", async c => {
-      const h = hoje(), ctx = (await contexto(h, R.somaDias(h, 91), c.eu.id)), { prazos } = (await config()), proximos = [];
+      const h = hoje(), ctx = (await contexto(h, R.somaDias(h, 91), c.eu.id)), { prazos, pausa } = (await config()), proximos = [];
       for (let d = R.somaDias(h, 1), i = 0; i < 90 && proximos.length < 5; i++, d = R.somaDias(d, 1))
-        if (R.diaSemana(d) % 6) proximos.push(diaDoAluno(c.eu, d, ctx, prazos));
-      return { agora: agora(), valido_ate: c.eu.valido_ate, hoje: diaDoAluno(c.eu, h, ctx, prazos), proximos };
+        if (R.diaSemana(d) % 6) proximos.push(diaDoAluno(c.eu, d, ctx, prazos, pausa));
+      return { agora: agora(), valido_ate: c.eu.valido_ate, hoje: diaDoAluno(c.eu, h, ctx, prazos, pausa), proximos, pausa: pausa.ativa ? pausa.recado : null };
     }],
     ["GET", "/api/agenda", "aluno", async c => {
-      const dias = R.diasDoMes(mesValido(c.url.searchParams.get("mes"))), ctx = (await contexto(dias[0], dias.at(-1), c.eu.id)), { prazos } = (await config());
-      return dias.map(d => diaDoAluno(c.eu, d, ctx, prazos));
+      const dias = R.diasDoMes(mesValido(c.url.searchParams.get("mes"))), ctx = (await contexto(dias[0], dias.at(-1), c.eu.id)), { prazos, pausa } = (await config());
+      return dias.map(d => diaDoAluno(c.eu, d, ctx, prazos, pausa));
     }],
     ["POST", "/api/programar", "aluno", async c => {
       const { op, repetir = "nao", ate } = c.b, o = Number.isInteger(op) && op !== R.A_CONFIRMAR && OPCOES[op], per = JSON.parse(c.eu.periodos);
@@ -505,6 +531,7 @@ function nucleo({ con, relogio, codigo, contadas = null, aparelhos = [], sinais 
     ["GET", "/api/admin/dia", "admin", async c => (await movimentoDia(diaOk(c.url.searchParams.get("dia") || hoje())))],
     ["GET", "/api/admin/uso", "admin", async c => (await uso(c.url.searchParams.get("de"), c.url.searchParams.get("ate")))],
     ["GET", "/api/admin/uso.csv", "admin", async c => {
+      await exigirPoder(c.eu, "relatorios");
       const r = (await uso(c.url.searchParams.get("de"), c.url.searchParams.get("ate")));
       const cel = v => { v = String(v ?? ""); return '"' + (/^[=+\-@\t\r]/.test(v) ? "'" + v : v).replaceAll('"', '""') + '"'; };
       const linhas = [["Período", `${R.dataBR(r.de)} a ${R.dataBR(r.ate)}`], [], ["Nome", "Instituição", "Categoria", "Idas programadas", "Voltas programadas", "Embarques", "Faltas"],
@@ -516,22 +543,74 @@ function nucleo({ con, relogio, codigo, contadas = null, aparelhos = [], sinais 
       c.res.setHeader("Content-Disposition", `attachment; filename="transporte-${r.de}-a-${r.ate}.csv"`);
       return "\uFEFF" + linhas.map(l => l.map(cel).join(";")).join("\r\n");
     }],
-    ["GET", "/api/admin/copias", "admin", async () => copias.listar()],
-    ["POST", "/api/admin/copias", "admin", async c => {
+    ["GET", "/api/admin/copias", "master", async () => copias.listar()],
+    ["POST", "/api/admin/copias", "master", async c => {
       await copias.criar("manual", relogio());
+      await copias.manter();
       (await registrar(c.eu.id, "Fez uma cópia de segurança"));
       return await copias.listar();
     }],
-    ["POST", "/api/admin/copias/restaurar", "admin", async c => {
+    ["POST", "/api/admin/copias/restaurar", "master", async c => {
       const alvo = (await copias.listar()).find(x => x.nome === c.b.nome);
       exigir(alvo, "Cópia não encontrada. Atualize a tela.", 404);
       (await reservar("restaura:" + c.eu.id, 5));
       exigir(await confere(String(c.b.senha || "").slice(0, 200), c.eu.hash), "Senha incorreta.", 403);
       await copias.criar("antes-de-restaurar", relogio());
       exigir(await copias.restaurar(alvo.nome), "Esta cópia não tem um acesso de administração. Escolha outra.", 409);
+      await copias.manter();
       (await run("DELETE FROM tentativas WHERE chave=?", "restaura:" + c.eu.id));
       (await registrar(c.eu.id, "Restaurou uma cópia de segurança", null, `cópia de ${R.dataBR(alvo.quando.slice(0, 10))} às ${alvo.quando.slice(11)}`));
       c.sessao = "";
+      return {};
+    }],
+    // Leva os dados de todos: pede a senha de novo e fica no registro.
+    ["POST", "/api/admin/copias/baixar", "master", async c => {
+      const alvo = (await copias.listar()).find(x => x.nome === c.b.nome);
+      exigir(alvo, "Cópia não encontrada. Atualize a tela.", 404);
+      await reservar("restaura:" + c.eu.id, 5);
+      exigir(await confere(String(c.b.senha || "").slice(0, 200), c.eu.hash), "Senha incorreta.", 403);
+      await run("DELETE FROM tentativas WHERE chave=?", "restaura:" + c.eu.id);
+      await registrar(c.eu.id, "Baixou uma cópia de segurança", null, `cópia de ${R.dataBR(alvo.quando.slice(0, 10))} às ${alvo.quando.slice(11)}`);
+      return await copias.ler(alvo.nome);
+    }],
+
+    // --- Só do Master: acessos e comando ---
+    ["GET", "/api/admin/acessos", "master", async c => {
+      const l = new Map(), ordem = ["admin", "motorista", "aluno"];
+      for (const s of (await q("SELECT s.expira, u.id, u.nome, u.papel, u.instituicao FROM sessoes s JOIN usuarios u ON u.id=s.usuario WHERE s.expira>? ORDER BY s.expira DESC", relogio()))) {
+        const x = l.get(s.id) || { id: s.id, nome: s.nome, papel: s.papel, instituicao: s.instituicao, master: s.id === c.eu.id, aparelhos: 0,
+          ate: new Date(Number(s.expira)).toLocaleString("sv-SE", { timeZone: "America/Fortaleza" }).slice(0, 16).replace(" ", "T") };
+        x.aparelhos++; l.set(s.id, x);
+      }
+      return [...l.values()].sort((a, b) => ordem.indexOf(a.papel) - ordem.indexOf(b.papel) || a.nome.localeCompare(b.nome, "pt-BR"));
+    }],
+    ["POST", "/api/admin/acessos/encerrar", "master", async c => {
+      const u = (await pessoa(c.b.id));
+      exigir(u.id !== c.eu.id, "Para sair do seu acesso, use o botão Sair.");
+      await run("DELETE FROM sessoes WHERE usuario=?", u.id);
+      await registrar(c.eu.id, "Desconectou a pessoa", u.id);
+      return {};
+    }],
+    // Continua só o aparelho de quem pediu e os motoristas que estão transmitindo uma viagem.
+    ["POST", "/api/admin/desconectar", "master", async c => {
+      const quais = "token<>? AND usuario NOT IN (SELECT motorista_id FROM rastreamento_viagens WHERE status='ativa')";
+      const n = new Set((await q(`SELECT usuario FROM sessoes WHERE ${quais} AND expira>?`, c.token, relogio())).map(x => x.usuario)).size;
+      await run(`DELETE FROM sessoes WHERE ${quais}`, c.token);
+      await registrar(c.eu.id, "Desconectou todos", null, n + (n === 1 ? " pessoa" : " pessoas"));
+      return { pessoas: n };
+    }],
+    ["POST", "/api/admin/master", "master", async c => {
+      const u = (await pessoa(c.b.id));
+      exigir(u.papel === "admin" && u.id !== c.eu.id, "Escolha outro administrador.");
+      exigir(!u.inativo_desde, "Este administrador está desativado.", 409);
+      exigir(!u.trocar, "Esta pessoa ainda não criou a própria senha. Peça que ela entre uma vez antes.", 409);
+      await reservar("passa:" + c.eu.id, 5);
+      exigir(await confere(String(c.b.senha || "").slice(0, 200), c.eu.hash), "Senha incorreta.", 403);
+      await run("DELETE FROM tentativas WHERE chave=?", "passa:" + c.eu.id);
+      await transacao(async () => {
+        await run("INSERT INTO config(chave,valor) VALUES('master',?) ON CONFLICT(chave) DO UPDATE SET valor=excluded.valor", String(u.id));
+        await registrar(c.eu.id, "Passou o Master", u.id);
+      });
       return {};
     }],
     // Inclusão pela administração: vale mesmo depois do prazo e só acrescenta ou troca o que foi escolhido.
@@ -563,18 +642,19 @@ function nucleo({ con, relogio, codigo, contadas = null, aparelhos = [], sinais 
       return {};
     }],
     ["GET", "/api/admin/pessoas", "admin", async () => {
-      const l = (await q("SELECT * FROM usuarios ORDER BY lower(nome), id")), t = (await termo()), aceitos = new Map();
+      const l = (await q("SELECT * FROM usuarios ORDER BY lower(nome), id")), t = (await termo()), aceitos = new Map(), master = await idMaster();
       for (const u of l) if (u.papel === "aluno" && u.termo_em && !(aceitos.get(u.cpf)?.termo_versao >= u.termo_versao)) aceitos.set(u.cpf, u);
-      return l.map(u => ({ ...publico(u), tel: u.tel, cpf: `***.${u.cpf.slice(3, 6)}.${u.cpf.slice(6, 9)}-**`, inativo: u.inativo_desde,
+      return l.map(u => ({ ...publico(u), master: u.id === master, tel: u.tel, cpf: `***.${u.cpf.slice(3, 6)}.${u.cpf.slice(6, 9)}-**`, inativo: u.inativo_desde,
         termo: u.papel === "aluno" && t.texto ? { pendente: aceitos.get(u.cpf)?.termo_versao !== t.versao, em: aceitos.get(u.cpf)?.termo_em || null } : null }));
     }],
     ["POST", "/api/admin/pessoas", "admin", async c => {
       const papel = c.b.papel;
       exigir(["aluno", "motorista", "admin"].includes(papel), "Escolha o tipo de acesso.");
+      await soMaster(c.eu, { papel });
       const cpf = String(c.b.cpf || "").replace(/\D/g, "");
       exigir(R.cpfValido(cpf), "CPF inválido. Confira os números.");
       const valido = papel === "aluno" && c.b.valido_ate ? validade(c.b.valido_ate) : null;
-      const d = (await dadosPessoa(c.b, papel)), padrao = papel !== "admin", pin = padrao ? pinPadrao(cpf) : novoPin(), hash = await gerarHash(pin);
+      const d = (await dadosPessoa(c.b, papel)), padrao = (await pinPeloCpf(papel)), pin = padrao ? pinPadrao(cpf) : novoPin(), hash = await gerarHash(pin);
       const outros = (await cadastros({ cpf, papel })), ja = outros[0];
       exigir(!outros.some(u => u.papel === papel && u.instituicao === d.instituicao), papel === "aluno"
         ? `Este CPF já está cadastrado em ${d.instituicao}. Escolha outra instituição ou edite o cadastro existente.` : "Este CPF já tem esse tipo de acesso.", 409);
@@ -584,7 +664,9 @@ function nucleo({ con, relogio, codigo, contadas = null, aparelhos = [], sinais 
       return { id, padrao: padrao && !ja, pin: ja || padrao ? null : pin };
     }],
     ["PUT", "/api/admin/pessoas/:id", "admin", async c => {
-      const u = (await pessoa(c.id)), d = (await dadosPessoa(c.b, u.papel));
+      const u = (await pessoa(c.id));
+      await soMaster(c.eu, u);
+      const d = (await dadosPessoa(c.b, u.papel));
       exigir(u.papel !== "aluno" || !(await cadastros(u)).some(x => x.id !== u.id && x.papel === "aluno" && x.instituicao === d.instituicao), `Este CPF já tem outro cadastro em ${d.instituicao}.`, 409);
       const novos = (await transacao(async () => {
         (await run("UPDATE usuarios SET nome=?,tel=?,instituicao=?,categoria=?,periodos=?,per_ida=?,per_volta=? WHERE id=?",
@@ -599,6 +681,7 @@ function nucleo({ con, relogio, codigo, contadas = null, aparelhos = [], sinais 
     }],
     // Renovação presencial: só a administração muda a validade.
     ["POST", "/api/admin/pessoas/:id/renovar", "admin", async c => {
+      await exigirPoder(c.eu, "renovar");
       const u = (await pessoa(c.id)), ate = c.b.ate ? validade(c.b.ate) : null;
       exigir(u.papel === "aluno", "Só alunos e estagiários têm validade.");
       if (ate === u.valido_ate) return { avisados: 0 };
@@ -621,22 +704,25 @@ function nucleo({ con, relogio, codigo, contadas = null, aparelhos = [], sinais 
     ["POST", "/api/admin/pessoas/:id/pin", "admin", async c => {
       const u = (await pessoa(c.id));
       exigir(u.id !== c.eu.id, "Troque a sua própria senha na tela Conta.");
-      const padrao = u.papel !== "admin", pin = padrao ? pinPadrao(u.cpf) : novoPin(), hash = await gerarHash(pin);
+      await soMaster(c.eu, u);
+      const padrao = (await pinPeloCpf(u.papel)), pin = padrao ? pinPadrao(u.cpf) : novoPin(), hash = await gerarHash(pin);
       (await paraCada(u, "UPDATE usuarios SET hash=?, trocar=1 WHERE id=?", hash));
       (await paraCada(u, "DELETE FROM sessoes WHERE usuario=?"));
       (await run("DELETE FROM tentativas WHERE chave=?", "cpf:" + u.cpf));
-      (await registrar(c.eu.id, padrao ? "Voltou o PIN para o padrão" : "Gerou nova senha provisória", u.id));
+      (await registrar(c.eu.id, padrao ? "Voltou o PIN para o padrão" : u.papel === "admin" ? "Gerou nova senha provisória" : "Gerou novo PIN provisório", u.id));
       return { padrao, pin: padrao ? null : pin };
     }],
     ["POST", "/api/admin/pessoas/desativar", "admin", async c => {
       const l = (await escolhidas(c.b.ids)).filter(u => !u.inativo_desde);
       exigir(!l.some(u => u.id === c.eu.id), "Você não pode desativar o próprio acesso.");
+      await soMaster(c.eu, ...l);
       await transacao(async () => { for (const u of l) await desativar(c.eu.id, u); });
       return { desativados: l.length };
     }],
     ["POST", "/api/admin/pessoas/:id/ativo", "admin", async c => {
       const u = (await pessoa(c.id));
       exigir(u.id !== c.eu.id, "Você não pode desativar o próprio acesso.");
+      await soMaster(c.eu, u);
       (await transacao(async () => {
         if (!c.b.ativo) return await desativar(c.eu.id, u);
         await run("UPDATE usuarios SET inativo_desde=NULL WHERE id=?", u.id);
@@ -645,8 +731,10 @@ function nucleo({ con, relogio, codigo, contadas = null, aparelhos = [], sinais 
       return {};
     }],
     ["DELETE", "/api/admin/pessoas/:id", "admin", async c => {
+      await exigirPoder(c.eu, "excluir");
       const u = (await pessoa(c.id));
       exigir(u.id !== c.eu.id, "Você não pode excluir o próprio acesso.");
+      await soMaster(c.eu, u);
       (await transacao(async () => {
         (await run("DELETE FROM tentativas WHERE chave=?", "cpf:" + u.cpf));
         (await run("DELETE FROM usuarios WHERE id=?", u.id));
@@ -662,6 +750,7 @@ function nucleo({ con, relogio, codigo, contadas = null, aparelhos = [], sinais 
     }],
     ["GET", "/api/admin/bloqueios", "admin", async () => (await q("SELECT * FROM bloqueios ORDER BY de DESC"))],
     ["POST", "/api/admin/bloqueios", "admin", async c => {
+      await exigirPoder(c.eu, "bloquear");
       const de = diaOk(c.b.de), ate = diaOk(c.b.ate || de), motivo = texto(c.b.motivo, 120, "motivo");
       exigir(ate >= de, "A data final deve ser igual ou posterior à inicial.");
       exigir(ate <= R.somaDias(de, 366), "Bloqueie no máximo um ano por vez.");
@@ -690,6 +779,7 @@ function nucleo({ con, relogio, codigo, contadas = null, aparelhos = [], sinais 
       return R.chavesFeriado(aj).map(x => R.proximaOcorrencia(x, hoje(), aj)).filter(o => o && (o.ativo || !o.proprio || o.unico)).sort((a, b) => a.de < b.de ? -1 : 1);
     }],
     ["PUT", "/api/admin/feriados", "admin", async c => {
+      await exigirPoder(c.eu, "bloquear");
       const { chave, ano, todos, ativo } = c.b, h = hoje(), aj = (await ajustes()), o = R.chavesFeriado(aj).includes(chave) && R.proximaOcorrencia(chave, h, aj);
       exigir(o, "Feriado não encontrado.", 404);
       exigir(o.ano === ano, "A lista mudou. Atualize a tela.", 409);
@@ -715,6 +805,7 @@ function nucleo({ con, relogio, codigo, contadas = null, aparelhos = [], sinais 
       return { avisados: ids.length };
     }],
     ["PUT", "/api/admin/bloqueios/:id", "admin", async c => {
+      await exigirPoder(c.eu, "bloquear");
       const b = (await um("SELECT * FROM bloqueios WHERE id=?", +c.id)), h = hoje();
       exigir(b, "Bloqueio não encontrado.", 404);
       exigir(b.ate >= h, "Este bloqueio já terminou e não pode ser alterado.");
@@ -738,6 +829,7 @@ function nucleo({ con, relogio, codigo, contadas = null, aparelhos = [], sinais 
       return { avisados: ids.length };
     }],
     ["DELETE", "/api/admin/bloqueios/:id", "admin", async c => {
+      await exigirPoder(c.eu, "bloquear");
       const b = (await um("SELECT * FROM bloqueios WHERE id=?", +c.id));
       exigir(b, "Bloqueio não encontrado.", 404);
       const ids = (await transacao(async () => {
@@ -752,6 +844,7 @@ function nucleo({ con, relogio, codigo, contadas = null, aparelhos = [], sinais 
     }],
     ["GET", "/api/admin/comunicados", "admin", async () => (await q("SELECT * FROM comunicados ORDER BY id DESC LIMIT 100"))],
     ["POST", "/api/admin/comunicados", "admin", async c => {
+      await exigirPoder(c.eu, "avisar");
       const titulo = texto(c.b.titulo, 100, "título"), corpo = texto(c.b.texto, 2000, "mensagem");
       const quem = c.b.ids ? new Set((await escolhidas(c.b.ids)).map(u => u.id)) : null, dest = quem ? "Pessoas escolhidas" : c.b.dest;
       exigir(quem || ["Todos", ...TURNOS, "Alunos", "Estagiários"].includes(dest), "Escolha os destinatários.");
@@ -765,9 +858,10 @@ function nucleo({ con, relogio, codigo, contadas = null, aparelhos = [], sinais 
       empurrar(ids);
       return { enviados: ids.length };
     }],
-    ["GET", "/api/admin/config", "admin", async () => ({ ...(await config()), termo: (await termo()).texto, modeloTermo: MODELO_TERMO })],
-    ["PUT", "/api/admin/config", "admin", async c => {
-      const b = c.b, n = { prazos: {} };
+    ["GET", "/api/admin/config", "master", async () => ({ ...(await config()), termo: (await termo()).texto, modeloTermo: MODELO_TERMO })],
+    ["PUT", "/api/admin/config", "master", async c => {
+      const b = c.b, n = { prazos: {} }, atual = (await config());
+      b.prazos ??= atual.prazos; // o que a tela não envia continua como está
       for (const t of TURNOS) {
         n.prazos[t] = {};
         for (const d of DIRECOES) {
@@ -776,25 +870,62 @@ function nucleo({ con, relogio, codigo, contadas = null, aparelhos = [], sinais 
           n.prazos[t][d] = { hora: p.hora, vespera: p.vespera };
         }
       }
+      b.retencaoMeses ??= atual.retencaoMeses;
       exigir(Number.isInteger(b.retencaoMeses) && b.retencaoMeses >= 3 && b.retencaoMeses <= 60, "A guarda dos dados deve ficar entre 3 e 60 meses.");
       n.retencaoMeses = b.retencaoMeses;
-      n.toleranciaRastreio = b.toleranciaRastreio ?? CONFIG_PADRAO.toleranciaRastreio;
+      const antes = atual.acesso, dado = b.acesso ?? antes;
+      n.acesso = {};
+      for (const [papel, nome, dias] of [["admin", "administrador", 30], ["motorista", "motorista", 30], ["aluno", "aluno", 90]]) {
+        exigir(Number.isInteger(dado[papel]) && dado[papel] >= 1 && dado[papel] <= dias * 24, `O tempo do ${nome} deve ficar entre 1 hora e ${dias} dias.`);
+        n.acesso[papel] = dado[papel];
+      }
+      n.toleranciaRastreio = b.toleranciaRastreio ?? atual.toleranciaRastreio;
       exigir(Number.isInteger(n.toleranciaRastreio) && n.toleranciaRastreio >= 5 && n.toleranciaRastreio <= 120, "O rastreamento sem sinal deve ser encerrado entre 5 e 120 minutos.");
-      n.responsavel = texto(b.responsavel, 120, "responsável pelos dados");
-      n.contato = texto(b.contato, 120, "contato do responsável");
+      n.permissoes = Object.fromEntries(PODERES.map(x => {
+        const p = (b.permissoes ?? atual.permissoes)[x];
+        exigir(typeof p === "boolean", "Diga o que o administrador pode fazer.");
+        return [x, p];
+      }));
+      n.pinInicial = b.pinInicial ?? atual.pinInicial;
+      exigir(["sorteado", "cpf"].includes(n.pinInicial), "Escolha o PIN inicial.");
+      const pausa = b.pausa ?? atual.pausa;
+      exigir(typeof pausa.ativa === "boolean" && typeof pausa.recado === "string" && pausa.recado.length <= 300, "O recado da pausa pode ter até 300 caracteres.");
+      n.pausa = { ativa: pausa.ativa, recado: pausa.recado.trim() };
+      exigir(!n.pausa.ativa || n.pausa.recado, "Escreva o recado que os alunos vão ver durante a pausa.");
+      n.responsavel = b.responsavel === undefined ? atual.responsavel : texto(b.responsavel, 120, "responsável pelos dados");
+      n.contato = b.contato === undefined ? atual.contato : texto(b.contato, 120, "contato do responsável");
       const novo = typeof b.termo === "string" ? b.termo.trim() : (await termo()).texto;
       exigir(novo.length <= 6000, "Termo: use no máximo 6000 caracteres.");
       (await transacao(async () => {
         (await gravarConfig(con, n));
-        (await registrar(c.eu.id, "Alterou os ajustes"));
+        // Tempo menor vale também para quem já está conectado; tempo maior, só na próxima entrada.
+        for (const papel in n.acesso) if (n.acesso[papel] < antes[papel]) {
+          const ate = relogio() + n.acesso[papel] * 36e5;
+          (await run("UPDATE sessoes SET expira=? WHERE expira>? AND usuario IN (SELECT id FROM usuarios WHERE papel=?)", ate, ate, papel));
+        }
+        // O acesso não pode vencer no meio da viagem.
+        (await run("UPDATE sessoes SET expira=GREATEST(expira,?) WHERE expira>? AND usuario IN (SELECT motorista_id FROM rastreamento_viagens WHERE status='ativa')", relogio() + 6 * 36e5, relogio()));
+        (await registrar(c.eu.id, "Alterou os ajustes", null, Object.entries({ prazos: "prazos", acesso: "tempo para desconectar", permissoes: "permissões do administrador", pinInicial: "PIN inicial", pausa: n.pausa.ativa ? "pausa ligada" : "pausa desligada", retencaoMeses: "limpeza dos registros", toleranciaRastreio: "rastreamento" }).filter(([k]) => JSON.stringify(n[k]) !== JSON.stringify(atual[k])).map(x => x[1]).join(", ") || null));
         if (novo === (await termo()).texto) return;
         const v = (await run("INSERT INTO termos(texto,criado) VALUES(?,?)", novo, agora())).lastInsertRowid;
         (await registrar(c.eu.id, novo ? "Publicou o termo de responsabilidade" : "Retirou o termo de responsabilidade", null, "versão " + v));
       }));
       return {};
     }],
-    ["GET", "/api/admin/auditoria", "admin", async () => (await q(`SELECT a.quando, a.acao, a.detalhe, a.alvo, q.nome quem, x.nome "alvoNome" FROM auditoria a
-      LEFT JOIN usuarios q ON q.id=a.quem LEFT JOIN usuarios x ON x.id=a.alvo ORDER BY a.id DESC LIMIT 100`))],
+    // Cem por vez, das mais novas para as mais antigas. O nome vale para quem fez e para quem recebeu a ação.
+    ["GET", "/api/admin/auditoria", "master", async c => {
+      const g = x => c.url.searchParams.get(x) || "", de = g("de") && diaOk(g("de")), ate = g("ate") && diaOk(g("ate")), sa = t => t.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase(), nome = sa(g("nome").trim());
+      let filtro = "", ids = [];
+      if (nome) {
+        ids = (await q("SELECT id, nome FROM usuarios")).filter(u => sa(u.nome).includes(nome)).map(u => u.id);
+        if (!ids.length) return [];
+        exigir(ids.length <= 500, "Muitas pessoas com esse nome. Digite mais letras.");
+        const s = ids.map(() => "?").join(",");
+        filtro = `AND (a.quem IN (${s}) OR a.alvo IN (${s}))`;
+      }
+      return (await q(`SELECT a.id, a.quando, a.acao, a.detalhe, a.alvo, q.nome quem, x.nome "alvoNome" FROM auditoria a
+        LEFT JOIN usuarios q ON q.id=a.quem LEFT JOIN usuarios x ON x.id=a.alvo WHERE a.id<? AND a.quando>=? AND a.quando<=? ${filtro} ORDER BY a.id DESC LIMIT 100`, Number(g("antes")) || 2147483647, de, (ate || "9999") + "T99", ...ids, ...ids));
+    }],
   ].map(([m, p, papel, fn]) => ({ m, re: new RegExp("^" + p.replaceAll(".", "\\.").replace(":id", "(\\d+)") + "$"), papel, fn }));
 
   // --- Rotina periódica: lembretes, limpeza por prazo de guarda ---
@@ -814,6 +945,7 @@ function nucleo({ con, relogio, codigo, contadas = null, aparelhos = [], sinais 
           : h >= R.somaDias(u.valido_ate, -30) ? ["30", "Renove seu cadastro", `O cadastro em ${u.instituicao} vale até ${fim}. ${como}`] : null;
         if (caso) avisar.push(...(await umaVez([u.id], caso[1], caso[2], `validade-${u.valido_ate}-${caso[0]}`)));
       }
+      if (cfg.pausa.ativa) continue; // sem lembrete do que não dá para responder
       for (const d of [h, R.somaDias(h, 1)]) {
         if (vencidoEm(u, d)) continue;
         const r = R.resolver(u.id, d, ctx);
@@ -841,7 +973,7 @@ function nucleo({ con, relogio, codigo, contadas = null, aparelhos = [], sinais 
   }
 
 
-  return { rotas, rotina, situacaoTermo };
+  return { rotas, rotina, situacaoTermo, ehMaster };
 }
 
 // db: { q, um, run, transacao(fn) }. site: endereço das telas. depois(promessa): trabalho que continua após a resposta.
@@ -865,8 +997,9 @@ export function criarApp({ db, relogio = Date.now, site = "", codigo = "", depoi
     }
     if (r.papel) {
       exigir(c.eu, "Sua sessão terminou. Entre de novo.", 401);
-      exigir(r.papel === "todos" || r.papel.split(" ").includes(c.eu.papel), "Seu acesso não permite esta ação.", 403);
+      exigir(r.papel === "todos" || r.papel.split(" ").includes(c.eu.papel) || r.papel === "master" && c.eu.papel === "admin", "Seu acesso não permite esta ação.", 403);
       exigir(!c.eu.trocar || ["/api/trocar-pin", "/api/sair"].includes(url.pathname), "Crie seu novo PIN antes de continuar.", 403);
+        exigir(r.papel !== "master" || (await n.ehMaster(c.eu)), "Só o Master acessa os Ajustes.", 403);
         exigir(c.eu.papel !== "aluno" || ["/api/termo", "/api/trocar-pin", "/api/sair", "/api/perfil", "/api/meus-dados", "/api/push/remover"].includes(url.pathname) || !(await n.situacaoTermo(c.eu)).pendente,
           "Leia e aceite o termo de responsabilidade para continuar.", 428);
     }
@@ -911,7 +1044,7 @@ export function criarApp({ db, relogio = Date.now, site = "", codigo = "", depoi
       }
       const pedido = { method: req.method, headers: req.headers, dados: req.method === "GET" ? {} : await dados(req) };
       // O acesso fica fora da transação: a tentativa vale na hora e ninguém espera a conferência do PIN de outra pessoa.
-      const direto = req.method === "GET" || ["/api/entrar", "/api/trocar-pin"].includes(url.pathname);
+      const direto = req.method === "GET" || ["/api/entrar", "/api/cpf", "/api/trocar-pin"].includes(url.pathname);
       const [corpo, cab] = direto ? await tratar(db, pedido, url, null, aparelhos, sinais) : await db.transacao(async con => {
         await con.q("SELECT pg_advisory_xact_lock(7301)"); // uma gravação por vez, como na versão de computador
         return await tratar(con, pedido, url, contadas, aparelhos, sinais);

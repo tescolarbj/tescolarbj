@@ -38,7 +38,7 @@ async function montar(t, quando = "2026-12-21T09:00:00-03:00") {
     const r = await adm("POST", "/api/admin/pessoas", { papel, nome, cpf, tel: "84999990000", instituicao: "UFRN", categoria: "Aluno", periodos });
     assert.equal(r.s, 200, r.j.erro);
     const c = cliente();
-    assert.equal((await c("POST", "/api/entrar", { cpf, senha: cpf.slice(0, 6) })).s, 200);
+    assert.equal((await c("POST", "/api/entrar", { cpf, senha: r.j.pin ?? cpf.slice(0, 6) })).s, 200);
     assert.equal((await c("GET", "/api/avisos")).s, 403, "obriga a trocar o PIN");
     assert.equal((await c("POST", "/api/trocar-pin", { novo: "739251", ciente: true })).s, 200);
     return Object.assign(c, { id: r.j.id });
@@ -265,8 +265,10 @@ test("restaurar uma cópia", async t => {
   const antes = (await adm("GET", "/api/admin/copias")).j.find(c => c.tipo === "Antes de uma restauração");
   ok(await restaurar(antes.nome, "senha-bem-longa")); await entrarAdm();
   assert.ok((await adm("GET", "/api/admin/pessoas")).j.some(p => p.nome === "Bia"), "dá para voltar atrás");
-  await db.exec("UPDATE copias SET dados='{\"usuarios\":[]}' WHERE nome='" + antes.nome + "'");
-  assert.equal((await restaurar(antes.nome, "senha-bem-longa")).s, 409);
+  await db.exec("UPDATE copias SET dados='{\"usuarios\":[]}' ");
+  const [ruim] = (await adm("GET", "/api/admin/copias")).j;
+  assert.equal((await restaurar(ruim.nome, "senha-bem-longa")).s, 409);
+  assert.deepEqual((await adm("GET", "/api/admin/copias")).j[0].nome, ruim.nome, "a tentativa que falhou não deixa outra cópia");
   assert.ok((await adm("GET", "/api/admin/pessoas")).j.some(p => p.nome === "Bia"), "nada muda se a cópia estiver ruim");
 });
 
@@ -365,6 +367,7 @@ test("motorista, presença, edição e exclusão", async t => {
 
 test("vários cadastros com o mesmo CPF", async t => {
   const { s, adm, novo, conta, cliente } = await montar(t), a = await novo("Ana", CPF[1]);
+  ok(await adm("PUT", "/api/admin/config", { pinInicial: "cpf" }));
   const add = (o = {}) => adm("POST", "/api/admin/pessoas", { papel: "aluno", nome: "Ana", cpf: CPF[1], tel: "84999990000", instituicao: "IFRN", categoria: "Aluno", periodos: ["Manhã", "Tarde"], ...o });
   assert.equal((await add({ instituicao: "UFRN" })).s, 409);
   const r = await add();
@@ -515,7 +518,10 @@ test("rotina agendada, cópia diária e notificação", async t => {
   assert.equal((await adm("GET", "/api/admin/copias")).j.filter(c => c.tipo === "Automática").length, 1);
   s.agora += 864e5;
   ok(await x("POST", "/api/rotina", {}, { "x-rotina": valor }));
-  assert.equal((await db.prepare("SELECT COUNT(*)::int n FROM copias WHERE tipo='diaria'").get()).n, 2);
+  assert.equal((await db.prepare("SELECT COUNT(*)::int n FROM copias").get()).n, 2);
+  assert.equal((await adm("POST", "/api/entrar", { cpf: CPF[0], senha: "senha-bem-longa" })).s, 200);
+  ok(await adm("POST", "/api/admin/copias")); ok(await x("POST", "/api/rotina", {}, { "x-rotina": valor }));
+  assert.deepEqual((await adm("GET", "/api/admin/copias")).j.map(c => c.tipo), ["Feita pela administração", "Automática"], "ficam as duas mais recentes, e a automática não se repete no dia");
   const chave = (await a("GET", "/api/push")).j.chave;
   assert.equal(Buffer.from(chave, "base64url").length, 65);
   assert.equal((await a("GET", "/api/push")).j.chave, chave, "a chave não muda");
@@ -580,4 +586,171 @@ test("repetição nova substitui a anterior e a volta a confirmar não é mais a
   assert.equal(await conta("2027-02-03"), 0, "a anterior não reaparece quando a nova acaba");
   assert.equal(Number((await db.prepare("SELECT COUNT(*) AS n FROM repeticoes").get()).n), 2);
   assert.equal((await a("POST", "/api/programar", prog(["2026-12-23"], { op: 4 }))).s, 400);
+});
+
+test("consulta do CPF na tela de entrada", async t => {
+  const { s, adm, novo, cliente } = await montar(t), a = await novo("Ana", CPF[1]), x = cliente(), ve = async cpf => { const r = await x("POST", "/api/cpf", { cpf }); ok(r); return r.j; };
+  assert.deepEqual(await ve("111.444.777-35"), { cadastrado: true }, "só diz se existe, sem nome nem papel");
+  assert.deepEqual(await ve(CPF[2]), { cadastrado: false });
+  assert.deepEqual(await ve("11144477734"), { cadastrado: false });
+  ok(await adm("POST", "/api/admin/pessoas/" + a.id + "/ativo", { ativo: false }));
+  assert.deepEqual(await ve(CPF[1]), { cadastrado: false }, "cadastro desativado não entra");
+  for (let i = 0; i < 27; i++) await ve(CPF[2]);
+  assert.equal((await x("POST", "/api/cpf", { cpf: CPF[0] })).s, 429, "a lista de CPFs não pode ser testada");
+  ok(await x("POST", "/api/entrar", { cpf: CPF[0], senha: "senha-bem-longa" }));
+  s.agora += 16 * 60e3;
+  assert.deepEqual(await ve(CPF[0]), { cadastrado: true });
+});
+
+test("tempo para desconectar definido nos ajustes", async t => {
+  const { s, adm, novo, cliente, entrarAdm, db } = await montar(t), H = 36e5, a = await novo("Ana", CPF[1]), m = await novo("Beto", CPF[2], [], "motorista");
+  const c = (await adm("GET", "/api/admin/config")).j, salvar = acesso => adm("PUT", "/api/admin/config", { ...c, responsavel: "R", contato: "C", acesso }), dentro = async x => !!(await x("GET", "/api/estado")).j.eu;
+  assert.deepEqual(c.acesso, { admin: 12, motorista: 12, aluno: 720 }, "começa com os tempos de sempre");
+  for (const ruim of [{ admin: 0 }, { admin: 721 }, { motorista: 1.5 }, { motorista: "12" }, { aluno: 2161 }, { aluno: null }]) assert.equal((await salvar({ ...c.acesso, ...ruim })).s, 400, JSON.stringify(ruim));
+  assert.equal((await a("PUT", "/api/admin/config", {})).s, 403, "só o administrador altera");
+  // Diminuir vale para quem já está conectado, sem derrubar ninguém na hora.
+  ok(await salvar({ admin: 2, motorista: 3, aluno: 48 }));
+  assert.ok(await dentro(adm) && await dentro(m) && await dentro(a));
+  s.agora += 2 * H - 1000; assert.ok(await dentro(adm));
+  s.agora += 2000; assert.ok(!(await dentro(adm)), "administrador sai em 2 horas"); assert.ok(await dentro(m));
+  assert.equal((await adm("GET", "/api/admin/config")).s, 401);
+  s.agora += H; assert.ok(!(await dentro(m)), "motorista sai em 3 horas"); assert.ok(await dentro(a));
+  s.agora += 45 * H; assert.ok(!(await dentro(a)), "aluno sai em 2 dias");
+  // Aumentar vale só na próxima entrada.
+  await entrarAdm(); const b = cliente(); ok(await b("POST", "/api/entrar", { cpf: CPF[1], senha: "739251" }));
+  ok(await salvar({ admin: 2, motorista: 3, aluno: 2160 }));
+  s.agora += 49 * H; assert.ok(!(await dentro(b)));
+  ok(await b("POST", "/api/entrar", { cpf: CPF[1], senha: "739251" })); s.agora += 2159 * H; assert.ok(await dentro(b)); s.agora += 2 * H; assert.ok(!(await dentro(b)));
+  // Tela antiga, sem os tempos: mantém os atuais.
+  await entrarAdm(); ok(await salvar(undefined));
+  assert.deepEqual((await adm("GET", "/api/admin/config")).j.acesso, { admin: 2, motorista: 3, aluno: 2160 });
+  // Motorista em viagem não é desconectado no meio do caminho.
+  ok(await salvar({ admin: 12, motorista: 12, aluno: 720 })); ok(await m("POST", "/api/entrar", { cpf: CPF[2], senha: "739251" }));
+  await db.prepare("INSERT INTO rastreamento_viagens(motorista_id,dia,turno,dir,latitude,longitude,iniciada_em,atualizado_em) VALUES(?,'2027-04-01','Noite','volta',-5.9,-35.5,now(),now())").run(m.id);
+  ok(await salvar({ admin: 12, motorista: 1, aluno: 720 })); s.agora += 5 * H; assert.ok(await dentro(m)); s.agora += 2 * H; assert.ok(!(await dentro(m)));
+});
+
+test("ajustes sem os campos de privacidade mantêm o que estava salvo", async t => {
+  const { adm } = await montar(t), ler = async () => (await adm("GET", "/api/admin/config")).j, c = await ler();
+  ok(await adm("PUT", "/api/admin/config", { prazos: c.prazos, acesso: c.acesso, termo: c.termo }));
+  let d = await ler(); assert.deepEqual([d.responsavel, d.contato, d.retencaoMeses], ["", "", 12], "sistema novo, nunca preenchido");
+  ok(await adm("PUT", "/api/admin/config", { ...c, responsavel: "R", contato: "C", retencaoMeses: 24 }));
+  ok(await adm("PUT", "/api/admin/config", { prazos: c.prazos, acesso: c.acesso, termo: c.termo }));
+  d = await ler(); assert.deepEqual([d.responsavel, d.contato, d.retencaoMeses], ["R", "C", 24]);
+});
+
+test("só o Master cria, altera ou remove administradores", async t => {
+  const { adm, novo, cliente, entrarAdm } = await montar(t), a = await novo("Ana", CPF[1]), eu = async x => (await x("GET", "/api/estado")).j.eu, P = "/api/admin/pessoas";
+  const cria = (x, cpf, papel = "admin") => x("POST", P, { papel, nome: "Pessoa " + cpf.slice(0, 3), cpf, tel: "84999990000", instituicao: "UFRN", categoria: "Aluno", periodos: ["Noite"] });
+  const master = await eu(adm); assert.equal(master.master, true); assert.equal((await eu(a)).master, false);
+  const r = await cria(adm, CPF[2]); ok(r); const b = cliente();
+  ok(await b("POST", "/api/entrar", { cpf: CPF[2], senha: r.j.pin })); ok(await b("POST", "/api/trocar-pin", { novo: "outra-senha-longa", ciente: true }));
+  const adm2 = await eu(b); assert.equal(adm2.master, false);
+  const r3 = await cria(adm, CPF[3]); ok(r3);
+  // O administrador não cria outro nem mexe no Master ou em outro administrador, por nenhum caminho.
+  assert.equal((await cria(b, "39053344705")).s, 403);
+  for (const id of [master.id, r3.j.id]) {
+    for (const [m, u, c] of [["PUT", "/" + id, { nome: "X Y", tel: "84999990000" }], ["POST", "/" + id + "/pin", {}], ["POST", "/" + id + "/ativo", { ativo: false }], ["DELETE", "/" + id], ["POST", "/desativar", { ids: [a.id, id] }]]) {
+      const x = await b(m, P + u, c); assert.equal(x.s, 403, m + u); assert.match(x.j.erro, /Só o Master/);
+    }
+  }
+  const lista = (await b("GET", P)).j; assert.deepEqual(lista.filter(p => p.master).map(p => p.id), [master.id]); assert.ok(lista.every(p => !p.inativo), "nada mudou, nem no lote misturado");
+  // No resto, trabalha normalmente.
+  const al = await cria(b, "39053344705", "aluno"); ok(al); ok(await b("POST", P + "/" + al.j.id + "/pin", {})); ok(await b("DELETE", P + "/" + al.j.id));
+  ok(await b("PUT", P + "/" + adm2.id, { nome: "Meu Nome", tel: "84999990000" }));
+  // O Master altera e remove; ninguém herda o lugar dele.
+  ok(await adm("POST", P + "/" + r3.j.id + "/pin", {})); ok(await adm("POST", P + "/" + r3.j.id + "/ativo", { ativo: false })); ok(await adm("POST", P + "/" + r3.j.id + "/ativo", { ativo: true })); ok(await adm("DELETE", P + "/" + r3.j.id));
+  assert.equal((await eu(adm)).master, true); ok(await adm("DELETE", P + "/" + adm2.id)); assert.equal((await b("GET", P)).s, 401);
+});
+
+// Master, um Administrador já com senha própria e um atalho para os Ajustes.
+async function comando(t, ...x) {
+  const m = await montar(t, ...x), { adm, cliente } = m, b = cliente(), A = "/api/admin/";
+  const r = await adm("POST", A + "pessoas", { papel: "admin", nome: "Bento", cpf: CPF[2], tel: "84999990000" }); ok(r);
+  ok(await b("POST", "/api/entrar", { cpf: CPF[2], senha: r.j.pin })); ok(await b("POST", "/api/trocar-pin", { novo: "outra-senha-longa", ciente: true }));
+  return { ...m, b, idB: r.j.id, A, eu: async x => (await x("GET", "/api/estado")).j.eu, ajustar: c => adm("PUT", A + "config", c), ler: async () => (await adm("GET", A + "config")).j };
+}
+
+test("os Ajustes são só do Master e cada parte salva só o seu", async t => {
+  const { adm, b, A, ajustar, ler, novo } = await comando(t), a = await novo("Ana", CPF[1]);
+  for (const [m, u] of [["GET", "config"], ["PUT", "config"], ["GET", "auditoria"], ["GET", "copias"], ["POST", "copias"], ["POST", "copias/restaurar"], ["POST", "copias/baixar"], ["GET", "acessos"], ["POST", "acessos/encerrar"], ["POST", "desconectar"], ["POST", "master"]]) {
+    const r = await b(m, A + u, m === "GET" ? undefined : {}); assert.equal(r.s, 403, m + u); assert.match(r.j.erro, /Só o Master/);
+    assert.equal((await a(m, A + u, m === "GET" ? undefined : {})).s, 403);
+  }
+  ok(await ajustar({ retencaoMeses: 24 })); ok(await ajustar({ acesso: { admin: 5, motorista: 6, aluno: 100 } }));
+  const c = await ler(); assert.equal(c.retencaoMeses, 24); assert.equal(c.acesso.admin, 5); assert.equal(c.prazos.Tarde.ida.hora, "10:00"); assert.equal(c.pinInicial, "sorteado");
+  ok(await ajustar({ prazos: { ...c.prazos, Tarde: { ...c.prazos.Tarde, ida: { hora: "09:00", vespera: false } } } })); assert.equal((await ler()).retencaoMeses, 24);
+  assert.equal((await ajustar({ prazos: { Manhã: {} } })).s, 400); assert.equal((await ajustar({ pinInicial: "x" })).s, 400); assert.equal((await ajustar({ permissoes: { excluir: 1 } })).s, 400);
+  assert.match((await adm("GET", A + "auditoria")).j[0].detalhe, /^prazos$/);
+});
+
+test("permissões do Administrador", async t => {
+  const { adm, b, A, ajustar, novo, eu } = await comando(t), a = await novo("Ana", CPF[1]), per = { excluir: false, renovar: false, bloquear: false, avisar: false, relatorios: false };
+  const tudo = async x => [await x("GET", A + "uso.csv?de=2026-12-01&ate=2026-12-31"), await x("POST", A + "comunicados", { dest: "Todos", titulo: "Oi", texto: "Olá" }), await x("POST", A + "pessoas/" + a.id + "/renovar", { ate: "2027-06-30" }), await x("POST", A + "bloqueios", { de: "2027-02-01", motivo: "Teste" })];
+  assert.ok((await tudo(b)).every(r => r.s === 200), "começa com tudo liberado"); assert.deepEqual((await eu(b)).pode, Object.fromEntries(Object.keys(per).map(k => [k, true])));
+  ok(await ajustar({ permissoes: per })); assert.deepEqual((await eu(b)).pode, per); assert.ok(Object.values((await eu(adm)).pode).every(Boolean));
+  const [bl] = (await b("GET", A + "bloqueios")).j; assert.ok(bl, "continua vendo as datas");
+  const negados = [...await tudo(b), await b("DELETE", A + "pessoas/" + a.id), await b("PUT", A + "bloqueios/" + bl.id, { de: bl.de, ate: bl.ate, motivo: "Outro" }), await b("DELETE", A + "bloqueios/" + bl.id), await b("PUT", A + "feriados", {})];
+  for (const r of negados) { assert.equal(r.s, 403); assert.match(r.j.erro, /Master não liberou/); }
+  ok(await b("PUT", A + "pessoas/" + a.id, { nome: "Ana Lima", tel: "84999990000", instituicao: "UFRN", categoria: "Aluno", periodos: ["Manhã", "Noite"] }));
+  assert.equal((await a("GET", "/api/estado")).j.eu.pode, undefined);
+  ok(await adm("DELETE", A + "bloqueios/" + bl.id)); ok(await adm("DELETE", A + "pessoas/" + a.id));
+});
+
+test("passar o Master", async t => {
+  const { adm, b, idB, A, eu, cliente, novo, db } = await comando(t), senha = "senha-bem-longa", passar = (id, s = senha) => adm("POST", A + "master", { id, senha: s }), m = (await novo("Mário", CPF[1], [], "motorista")).id, meu = (await eu(adm)).id;
+  assert.equal((await passar(m)).s, 400); assert.equal((await passar(meu)).s, 400); assert.equal((await passar(idB, "errada")).s, 403); assert.equal((await eu(b)).master, false);
+  const n = await adm("POST", A + "pessoas", { papel: "admin", nome: "Novo", cpf: CPF[3], tel: "84999990000" }); assert.equal((await passar(n.j.id)).s, 409, "ainda não criou a senha");
+  ok(await passar(idB)); assert.equal((await eu(b)).master, true); assert.equal((await eu(adm)).master, false);
+  assert.equal((await adm("GET", A + "config")).s, 403); assert.equal((await adm("DELETE", A + "pessoas/" + n.j.id)).s, 403); ok(await b("DELETE", A + "pessoas/" + n.j.id));
+  assert.equal((await b("GET", A + "auditoria?nome=bento")).j.some(x => x.acao === "Passou o Master"), true);
+  assert.deepEqual((await b("GET", A + "pessoas")).j.filter(p => p.master).map(p => p.id), [idB]);
+  // Senha do Master perdida: o comando do LEIA-ME passa o Master a outro administrador.
+  await db.exec(readFileSync(new URL("../LEIA-ME.md", import.meta.url), "utf8").match(/insert into transporte\.config.+/)[0].replace("00000000000", CPF[0])); assert.equal((await eu(adm)).master, true); assert.equal((await eu(b)).master, false);
+});
+
+test("acessos abertos e desconectar", async t => {
+  const { s, adm, b, idB, A, novo, eu, cliente } = await comando(t), a = await novo("Ana", CPF[1]), a2 = cliente(), adm2 = cliente();
+  ok(await a2("POST", "/api/entrar", { cpf: CPF[1], senha: "739251" })); ok(await adm2("POST", "/api/entrar", { cpf: CPF[0], senha: "senha-bem-longa" }));
+  let l = (await adm("GET", A + "acessos")).j; assert.deepEqual(l.map(x => [x.nome, x.aparelhos]), [["Adm", 2], ["Bento", 1], ["Ana", 2]]); assert.match(l[2].ate, /^2027-01-20T/); assert.ok(!JSON.stringify(l).includes("token"));
+  assert.equal((await adm("POST", A + "acessos/encerrar", { id: l[0].id })).s, 400); ok(await adm("POST", A + "acessos/encerrar", { id: a.id })); assert.equal(await eu(a), null); assert.equal(await eu(a2), null); assert.ok(await eu(b));
+  ok(await a("POST", "/api/entrar", { cpf: CPF[1], senha: "739251" }));
+  const r = await adm("POST", A + "desconectar"); ok(r); assert.equal(r.j.pessoas, 3); for (const x of [a, b, adm2]) assert.equal(await eu(x), null); assert.ok(await eu(adm), "quem pediu continua");
+  assert.equal((await adm("GET", A + "acessos")).j.length, 1);
+});
+
+test("PIN inicial sorteado ou pelo CPF", async t => {
+  const { adm, A, ajustar, cliente, novo } = await comando(t), cria = cpf => adm("POST", A + "pessoas", { papel: "aluno", nome: "Ana", cpf, tel: "84999990000", instituicao: "UFRN", categoria: "Aluno", periodos: ["Noite"] }), entra = (cpf, senha) => cliente()("POST", "/api/entrar", { cpf, senha });
+  const r = await cria(CPF[1]); ok(r); assert.match(r.j.pin, /^\d{6}$/); assert.equal(r.j.padrao, false);
+  if (r.j.pin !== CPF[1].slice(0, 6)) assert.equal((await entra(CPF[1], CPF[1].slice(0, 6))).s, 401); ok(await entra(CPF[1], r.j.pin));
+  const n = (await adm("POST", A + "pessoas/" + r.j.id + "/pin")).j; assert.match(n.pin, /^\d{6}$/); ok(await entra(CPF[1], n.pin));
+  ok(await ajustar({ pinInicial: "cpf" })); ok(await entra(CPF[1], n.pin)); assert.equal((await adm("GET", "/api/estado")).j.pinCpf, true);
+  const q = await cria(CPF[3]); assert.deepEqual([q.j.padrao, q.j.pin], [true, null]); ok(await entra(CPF[3], CPF[3].slice(0, 6)));
+});
+
+test("pausa da programação", async t => {
+  const { s, app, adm, A, ajustar, novo, conta, db, cliente } = await comando(t), a = await novo("Ana", CPF[1]);
+  ok(await a("POST", "/api/programar", prog(["2026-12-23"])));
+  assert.equal((await ajustar({ pausa: { ativa: true, recado: " " } })).s, 400); ok(await ajustar({ pausa: { ativa: true, recado: "Férias até fevereiro." } }));
+  const i = (await a("GET", "/api/inicio")).j; assert.equal(i.pausa, "Férias até fevereiro."); assert.ok([i.hoje, ...i.proximos].every(d => !d.editavel)); assert.ok((await a("GET", "/api/agenda?mes=2027-01")).j.every(d => !d.editavel));
+  for (const [u, c] of [["programar", prog(["2026-12-29"])], ["programar", { dias: ["2026-12-23"], op: 3 }], ["desfazer", { dias: ["2026-12-23"] }]]) { const r = await a("POST", "/api/" + u, c); assert.equal(r.s, 409); assert.match(r.j.erro, /Férias até fevereiro/); }
+  assert.equal(await conta("2026-12-23"), 1, "o que estava marcado continua"); ok(await adm("POST", A + "incluir", { id: a.id, dia: "2026-12-29", ida: "Manhã" }));
+  s.agora = Date.parse("2026-12-27T16:00:00-03:00"); const antes = (await a("GET", "/api/avisos")).j.length; await app.rotina(); assert.equal((await a("GET", "/api/avisos")).j.length, antes, "sem lembrete durante a pausa");
+  await adm("POST", "/api/entrar", { cpf: CPF[0], senha: "senha-bem-longa" }); ok(await ajustar({ pausa: { ativa: false, recado: "Férias até fevereiro." } })); assert.equal((await a("GET", "/api/estado")).j.pausa, null);
+  await app.rotina(); assert.ok((await a("GET", "/api/avisos")).j.length > antes); ok(await a("POST", "/api/programar", prog(["2026-12-30"])));
+});
+
+test("duas cópias, baixar e registro com busca", async t => {
+  const { s, adm, A, novo } = await comando(t), senha = "senha-bem-longa", lista = async () => (await adm("GET", A + "copias")).j;
+  await novo("Zélia", CPF[1]); ok(await adm("POST", A + "copias")); const [c1] = await lista(); s.agora += 6e4;
+  ok(await adm("POST", A + "copias")); let l = await lista(); assert.equal(l.length, 2); assert.equal(l[1].nome, c1.nome, "a mais recente vem primeiro"); const c2 = l[0].nome; s.agora += 6e4;
+  ok(await adm("POST", A + "copias")); l = await lista(); assert.equal(l.length, 2); assert.equal(l[1].nome, c2); assert.ok(l.every(x => x.nome !== c1.nome), "a mais antiga saiu");
+  assert.equal((await adm("POST", A + "copias/baixar", { nome: l[0].nome, senha: "errada" })).s, 403); assert.equal((await adm("POST", A + "copias/baixar", { nome: "../x", senha })).s, 404);
+  const d = await adm("POST", A + "copias/baixar", { nome: l[0].nome, senha }); ok(d);
+  assert.match(d.j.nome, /^transporte-.+\.json$/); assert.ok(JSON.parse(d.j.texto).usuarios.some(u => u.nome === "Zélia"));
+  l = await lista(); ok(await adm("POST", A + "copias/restaurar", { nome: l[0].nome, senha })); ok(await adm("POST", "/api/entrar", { cpf: CPF[0], senha }));
+  l = await lista(); assert.deepEqual(l.map(x => x.tipo), ["Antes de uma restauração", "Feita pela administração"]); assert.equal((await adm("GET", "/api/estado")).j.eu.master, true);
+  const reg = async p => (await adm("GET", A + "auditoria?" + new URLSearchParams(p))).j, z = await reg({ nome: "zelia" });
+  assert.ok(z.length && z.every(x => x.quem === "Zélia" || x.alvoNome === "Zélia"), JSON.stringify(z)); assert.equal((await reg({ nome: "ninguém" })).length, 0); assert.equal((await reg({ de: "2026-12-22" })).length, 0); assert.ok((await reg({ de: "2026-12-21", ate: "2026-12-21" })).length > 5); assert.equal((await reg({ ate: "2026-12-20" })).length, 0);
+  assert.equal((await adm("GET", A + "auditoria?de=x")).s, 400); const tudo = await reg({}); assert.deepEqual((await reg({ antes: tudo[1].id }))[0], tudo[2]);
 });

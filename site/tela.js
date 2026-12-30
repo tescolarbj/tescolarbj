@@ -3,7 +3,11 @@ const $ = s => document.querySelector(s), app = $("#app"), folha = $("#folha");
 const S = ["domingo", "segunda", "terça", "quarta", "quinta", "sexta", "sábado"];
 const M = "janeiro fevereiro março abril maio junho julho agosto setembro outubro novembro dezembro".split(" ");
 const T = ["Manhã", "Tarde", "Noite"], OP = ["Ida e volta", "Só ida", "Só volta", "Não vou", "Vou na ida; confirmo a volta depois"];
-const PAPEL = { aluno: "Aluno ou estagiário", motorista: "Motorista", admin: "Administração" };
+const PAPEL = { aluno: "Aluno ou estagiário", motorista: "Motorista", admin: "Administrador" };
+// Quem esta pessoa não pode alterar: o próprio acesso e, para quem não é o Master, os outros administradores.
+const papelDe = p => p.master ? "Master" : PAPEL[p.papel], fixo = p => p.id === est.eu.id || p.papel === "admin" && !est.eu.master;
+// O que o Master liberou para os administradores. O servidor confere de novo.
+const pode = x => est.eu.pode?.[x] !== false, menuDe = e => e.papel === "admin" && !e.master ? "administrador" : e.papel;
 const esc = t => String(t ?? "").replace(/[&<>"']/g, c => "&#" + c.charCodeAt(0) + ";");
 const dt = d => new Date(d + "T12:00:00Z");
 const soma = (d, n) => { const x = dt(d); x.setUTCDate(x.getUTCDate() + n); return x.toISOString().slice(0, 10); };
@@ -27,7 +31,7 @@ async function pedir(m, u, b) {
   return r;
 }
 let est = {}, tela = "", dados = {}, sel = new Set();
-const v = { dia: "", mes: "", aba: "dia", traj: "Todos", turno: "Todos", busca: "", fTurno: "Todos", fInst: "Todas", inativos: false, renovar: false, ord: "nome", desc: false, varios: false, per: "6", rde: "", rate: "", nomes: false };
+const v = { dia: "", mes: "", aba: "dia", traj: "Todos", turno: "Todos", busca: "", fTurno: "Todos", fInst: "Todas", inativos: false, renovar: false, ord: "nome", desc: false, varios: false, per: "6", rde: "", rate: "", nomes: false, ajuste: "regras" };
 
 async function api(m, u, b) {
   let r;
@@ -88,7 +92,7 @@ const juntar = l => l.length < 2 ? l.join("") : l.slice(0, -1).join(", ") + " e 
 const maiuscula = t => t[0].toUpperCase() + t.slice(1);
 const PRAZOS = `<div class="fichas">${[["6", "6 meses"], ["12", "1 ano"], ["0", "Não vence"]].map(([m, t]) => `<button type="button" class="ficha" data-a="validade" data-m="${m}">${t}</button>`).join("")}</div>`;
 // Há pessoas com o mesmo nome: quem confirma precisa ver de quem se trata.
-const quemE = p => `<div class="quem"><b>${esc(p.nome)}</b><span>${p.papel === "aluno" ? `${esc(p.categoria)}, ${esc(p.instituicao)}, ${juntar(p.periodos).toLowerCase()}` : PAPEL[p.papel]}</span><span>CPF ${p.cpf}</span></div>`;
+const quemE = p => `<div class="quem"><b>${esc(p.nome)}</b><span>${p.papel === "aluno" ? `${esc(p.categoria)}, ${esc(p.instituicao)}, ${juntar(p.periodos).toLowerCase()}` : papelDe(p)}</span><span>CPF ${p.cpf}</span></div>`;
 // Movimentos curtos, só quando o aparelho permite animações.
 const calmo = () => matchMedia("(prefers-reduced-motion:reduce)").matches;
 let origem = null, partida = null, despedida = false; // origem: botão tocado por último, de onde a folha nasce; partida: para onde ela volta ao fechar
@@ -221,7 +225,7 @@ function prazo(d) {
   if (d.prazoIda === d.prazoVolta) return d.prazoIda > est.agora ? "Altere até " + t(d.prazoIda) : "Prazo para alterar encerrado";
   return `Prazo: ida ${t(d.prazoIda)}; volta ${t(d.prazoVolta)}`;
 }
-const nomePerfil = p => p.papel === "aluno" ? `${p.categoria}, ${p.instituicao}` : PAPEL[p.papel];
+const nomePerfil = p => p.papel === "aluno" ? `${p.categoria}, ${p.instituicao}` : papelDe(p);
 const perfis = uso => (est.perfis || []).map(p => `<button type="button" class="op" data-a="perfil" data-id="${p.id}" ${p.id === est.eu.id ? 'aria-current="true"' : ""}>${esc(nomePerfil(p))}${uso && p.id === est.eu.id ? " (em uso)" : ""}</button>`).join("");
 const privacidade = () => {
   const p = est.privacidade;
@@ -229,7 +233,7 @@ const privacidade = () => {
   <p>A administração vê seu cadastro e sua programação. O motorista vê somente nome, instituição e categoria de quem vai viajar.</p>
   <p>Os registros são apagados após ${p.retencaoMeses} meses. Você pode baixar seus dados na tela Conta e pedir correção ou exclusão.</p>
   <p>Enquanto o motorista transmite a volta, a localização do ônibus aparece só para quem está na lista dela e para a administração. Guardamos apenas a última posição, apagada quando a viagem é encerrada.</p>
-  <p>Responsável pelos dados: ${esc(p.responsavel || "ainda não informado pela administração")}. Contato: ${esc(p.contato || "procure a administração")}.</p></div>`;
+  <p>Responsável pelos dados: ${esc(p.responsavel || "Sec. de Educação")}. Contato: ${esc(p.contato || "procure a Sec. de Educação")}.</p></div>`;
 };
 const campoPin = (id, r, ac, at) => `<label for="${id}">${r}</label><div class="olho"><input id="${id}" name="${id}" type="password" autocomplete="${ac}" required ${at}><button type="button" data-a="ver" aria-pressed="false" aria-label="Mostrar o que foi digitado" title="Mostrar">${svg(OLHO)}</button></div>`;
 const formPin = primeiro => { const adm = est.eu.papel === "admin", at = adm ? 'maxlength="200"' : 'inputmode="numeric" maxlength="6" data-num', n = adm ? "senha" : "PIN";
@@ -332,7 +336,7 @@ const ESTRADA = `<svg class="estrada cel" viewBox="0 0 390 366" preserveAspectRa
 const comGente = d => T.flatMap(t => ["ida", "volta"].filter(x => d[t][x].length).map(x => [t + "." + x, `${x === "ida" ? "Ida" : "Volta"}, ${t} (${pl(d[t][x].length, "passageiro", "passageiros")})`]));
 const btnAtraso = d => d.dia === est.hoje && !d.motivo && comGente(d.viagens).length ? btn("atraso", "Avisar atraso", "", "bot") : "";
 const ABAS = [["dia", "Dia"], ["calendario", "Calendário"], ["painel", "Painel"], ["relatorio", "Relatório"]];
-const abas = () => `<div class="abas quatro nao-papel">${ABAS.map(x => `<button data-a="aba" data-v="${x[0]}" aria-pressed="${v.aba === x[0]}">${x[1]}</button>`).join("")}</div>`;
+const abas = () => `<div class="abas quatro nao-papel">${ABAS.filter(x => x[0] !== "relatorio" || pode("relatorios")).map(x => `<button data-a="aba" data-v="${x[0]}" aria-pressed="${v.aba === x[0]}">${x[1]}</button>`).join("")}</div>`;
 const num = (n, c = 0) => n.toLocaleString("pt-BR", { maximumFractionDigits: c });
 const pct = (a, b) => b ? Math.round(a / b * 100) + "%" : "–";
 const fimDoMes = m => { const x = dt(m + "-01"); x.setUTCMonth(x.getUTCMonth() + 1); x.setUTCDate(0); return x.toISOString().slice(0, 10); };
@@ -401,7 +405,13 @@ const VIAGENS = {
     <div class="assina"><div>Responsável pelo transporte</div><div>Visto</div></div><p class="nota">Emitido em ${br(r.emitido)} por ${esc(est.eu.nome)}.</p></article></main>`;
   },
 };
-const linhasCopias = l => l.map(c => `<div class="ln"><span>${br(c.quando)}<small>${c.tipo}</small></span>${btn("restaurar", "Restaurar", `data-n="${esc(c.nome)}" data-q="${br(c.quando)}" aria-label="Restaurar a cópia de ${br(c.quando)}"`)}</div>`).join("") || "Nenhuma cópia ainda.";
+const linhasCopias = l => l.map(c => `<div class="ln"><span>${br(c.quando)}<small>${c.tipo}</small></span><div class="acs">${btn("baixarcopia", "Baixar", `data-n="${esc(c.nome)}" data-q="${br(c.quando)}" aria-label="Baixar a cópia de ${br(c.quando)}"`)}${btn("restaurar", "Restaurar", `data-n="${esc(c.nome)}" data-q="${br(c.quando)}" aria-label="Restaurar a cópia de ${br(c.quando)}"`)}</div></div>`).join("") || "Nenhuma cópia ainda.";
+const linhasRegistro = l => l.map(x => `<div class="ln"><span>${esc(x.acao)}${x.alvo ? ": " + esc(x.alvoNome || "pessoa excluída nº " + x.alvo) : ""}<small>${br(x.quando)}, ${esc(x.quem || "acesso excluído")}${x.detalhe ? ", " + esc(x.detalhe) : ""}</small></span></div>`).join("");
+const maisRegistro = l => l.length === 100 ? btn("maisregistro", "Ver mais antigas", `data-antes="${l.at(-1).id}"`, "bot") : "";
+const buscaRegistro = (antes = "") => { const f = $("[data-f=registro]"); return api("GET", "/api/admin/auditoria?" + new URLSearchParams({ nome: f.nome.value.trim(), de: f.de.value, ate: f.ate.value, antes })); };
+const linhasAcessos = l => l.map(p => `<div class="ln"><span>${esc(p.nome)}<small>${papelDe(p)}${p.instituicao ? ", " + esc(p.instituicao) : ""}${p.aparelhos > 1 ? `, ${p.aparelhos} aparelhos` : ""}, até ${br(p.ate)}</small></span>${p.id === est.eu.id ? "<small>você</small>" : btn("desconectar", "Desconectar", `data-id="${p.id}" data-nome="${esc(p.nome)}" aria-label="Desconectar ${esc(p.nome)}"`)}</div>`).join("");
+const campoSenha = () => `<label>Sua senha atual${est.demo ? " (nesta demonstração: demonstracao)" : ""}<input name="senha" type="password" autocomplete="current-password" maxlength="200" required></label>`;
+const PODERES = [["excluir", "Excluir pessoas"], ["renovar", "Renovar cadastros"], ["bloquear", "Bloquear datas e alterar feriados"], ["avisar", "Enviar avisos aos alunos"], ["relatorios", "Baixar e imprimir relatórios"]];
 // ---------- Rastreamento ----------
 const nomeViagem = x => `${x.dir === "ida" ? "Ida" : "Volta"}, ${x.turno}`;
 const horaMs = ms => new Date(ms).toLocaleTimeString("pt-BR", { timeZone: "America/Fortaleza" });
@@ -509,7 +519,7 @@ const TELAS = {
     <div class="acoes-mapa"><button type="button" class="bot" id="bus-atual" data-a="busatual" hidden>Atualizar agora</button>${est.eu.papel === "admin" ? '<button type="button" class="bot" id="bus-fim" data-a="busfim" hidden>Encerrar rastreamento</button>' : ""}</div></div></main>`,
 
   entrar: async () => `<div class="capa">${ESTRADA}${modoEntrada()}<h1>${MARCA_V}</h1>${LOGO}</div><main class="entrada"><h2>Seu acesso</h2><form class="bx" data-f="entrar">
-    <label>CPF<input name="cpf" inputmode="numeric" autocomplete="username" maxlength="14" placeholder="000.000.000-00" data-cpf required></label>
+    <label>CPF<input name="cpf" inputmode="numeric" autocomplete="username" maxlength="14" data-cpf required></label>
     <label for="senha">PIN</label><div class="olho"><input id="senha" name="senha" type="password" autocomplete="current-password" maxlength="200" required><button type="button" data-a="ver" aria-pressed="false" aria-label="Mostrar PIN" title="Mostrar">${svg(OLHO)}</button></div>
     ${err}<button class="pri amarelo">Entrar</button></form><p class="nota">Esqueceu o PIN? Procure a Sec. de Educação.</p>${btnInstalar("bot largo-todo")}${LOGO}</main>`,
   configurar: async () => topo("Primeiro uso", "Crie o acesso da administração") + `<main><form data-f="configurar">
@@ -526,7 +536,7 @@ const TELAS = {
 
   inicio: async () => {
     const d = dados.ini = await api("GET", "/api/inicio"), p = d.proximos.find(x => !semViagem(x)), e = est.eu;
-    est.agora = d.agora;
+    est.agora = d.agora; est.pausa = d.pausa;
     const nova = dados.trilha === undefined;
     if (nova) await Promise.race([buscarTrilha(), new Promise(r => setTimeout(r, 1500))]); // internet lenta não segura a tela
     dados.trilhaNova = nova && dados.trilha !== undefined;
@@ -536,10 +546,10 @@ const TELAS = {
     const dias = Array.from({ length: 7 }, (_, i) => { const dia = soma(d.hoje.dia, i); return [d.hoje, ...d.proximos].find(x => x.dia === dia) || { dia, motivo: "Fim de semana" }; });
     const fds = x => x.motivo === "Fim de semana";
     const linha = (x, i) => fds(x) ? (fds(dias[i - 1] || {}) ? "" : `<li class="fds"><span class="parada"></span><span>Fim de semana, sem transporte</span></li>`) : `<li class="${i ? "" : "hoje"}"><span class="parada">${i ? `<i class="pto ${classe(x)}"></i>` : onibusMarca}</span><time datetime="${x.dia}"><small>${i ? S[dt(x.dia).getUTCDay()].slice(0, 3) : "hoje"}</small><b>${curta(x.dia)}</b></time>
-      <span class="sit ${classe(x)}"><b>${classe(x) === "pend" && x.estado === "nao-informado" ? "Falta responder" : rotulo(x)}</b>${x.motivo || turnos(x) ? `<small>${esc(x.motivo || (x.ida && x.ida === x.volta ? x.ida : turnos(x)))}</small>` : ""}</span>${x.editavel ? btn("dia", x.estado === "nao-informado" ? "Programar" : "Alterar", `data-dia="${x.dia}" aria-label="Alterar ${longa(x.dia)}"`) : "<span></span>"}</li>`;
+      <span class="sit ${classe(x)}"><b>${classe(x) === "pend" && x.estado === "nao-informado" && !d.pausa ? "Falta responder" : rotulo(x)}</b>${x.motivo || turnos(x) ? `<small>${esc(x.motivo || (x.ida && x.ida === x.volta ? x.ida : turnos(x)))}</small>` : ""}</span>${x.editavel ? btn("dia", x.estado === "nao-informado" ? "Programar" : "Alterar", `data-dia="${x.dia}" aria-label="Alterar ${longa(x.dia)}"`) : "<span></span>"}</li>`;
     const quandoP = p && (amanha ? "amanhã" : "em " + curta(p.dia)), dataP = p && longa(p.dia)[0].toUpperCase() + longa(p.dia).slice(1);
     return topo("Olá, " + e.nome.split(" ")[0], `${e.categoria}, ${e.instituicao}`) + `<main class="inicio"><div id="trilha" data-h="${esc(dados.trilha || "")}">${dados.trilha || ""}</div>
-    ${p ? `<section class="pergunta"><h2>${p.estado === "nao-informado" ? `Você vai no ônibus ${quandoP}?` : p.op === 3 ? `Você não vai no ônibus ${quandoP}` : `Você vai no ônibus ${quandoP}`}</h2><p>${dataP}${p.estado === "nao-informado" ? "<br>" + prazo(p).replace("Altere", "Responda").replace(/, (\d+)h/g, (_, n) => `, ${n === "1" ? "à" : "às"} ${n}h`) : ""}</p>
+    ${d.pausa ? `<section class="pergunta"><h2>Programação em pausa</h2><p class="pre">${esc(d.pausa)}</p>${linhaValidade(d.valido_ate)}</section>` : p ? `<section class="pergunta"><h2>${p.estado === "nao-informado" ? `Você vai no ônibus ${quandoP}?` : p.op === 3 ? `Você não vai no ônibus ${quandoP}` : `Você vai no ônibus ${quandoP}`}</h2><p>${dataP}${p.estado === "nao-informado" ? "<br>" + prazo(p).replace("Altere", "Responda").replace(/, (\d+)h/g, (_, n) => `, ${n === "1" ? "à" : "às"} ${n}h`) : ""}</p>
     ${p.estado === "programado" ? `<div class="trechos">${trecho("Ida", p.ida, "Não vou", p.prazoIda)}${trecho("Volta", p.volta, p.op === 4 ? "A confirmar" : p.op === 3 ? "Não vou" : "Não volto", p.prazoVolta)}</div>` : ""}
     ${p.editavel ? `<div class="acoes">${btn("dia", p.estado === "nao-informado" || p.op === 3 ? "Programar" : "Alterar", `data-dia="${p.dia}"`, "amarelo")}${p.op === 3 ? "" : btn("naovou", "Não vou", `data-dia="${p.dia}"`, "vazado")}</div>` : ""}${linhaValidade(d.valido_ate)}</section>` : prazoCadastro(d.valido_ate) === "venceu" ? `<section class="pergunta"><h2>Seu cadastro venceu em ${br(d.valido_ate)}</h2><p>Para voltar a programar viagens, renove pessoalmente na Sec. de Educação.</p></section>` : `<section class="pergunta"><h2>Sem viagens nos próximos dias</h2>${linhaValidade(d.valido_ate)}</section>`}
     <section class="semana2"><h2>Sua semana</h2><ol class="rota">${dias.map(linha).join("")}</ol>${btn("ir", "Ver agenda completa", 'data-v="agenda"', "sec cheio")}</section><div class="recados">${cartaoPush(true)}</div></main>`;
@@ -547,7 +557,7 @@ const TELAS = {
   agenda: async () => {
     const l = dados.agenda = await api("GET", "/api/agenda?mes=" + v.mes), [a, m] = v.mes.split("-");
     const fora = l.filter(d => d.motivo && d.motivo !== "Fim de semana");
-    return topo("Minha agenda", "Marque um ou mais dias") + `<main><div class="cols larga"><div><div class="bx"><div class="ln mes">${btn("mes", "Anterior", 'data-n="-1"')}<b aria-live="polite">${M[m - 1]} ${a}</b>${btn("mes", "Próximo", 'data-n="1"')}</div>
+    return topo("Minha agenda", est.pausa ? "Programação em pausa" : "Marque um ou mais dias") + `<main>${est.pausa ? `<p class="nota alerta pre">${esc(est.pausa)}</p>` : ""}<div class="cols larga"><div><div class="bx"><div class="ln mes">${btn("mes", "Anterior", 'data-n="-1"')}<b aria-live="polite">${M[m - 1]} ${a}</b>${btn("mes", "Próximo", 'data-n="1"')}</div>
     <div class="cal">${S.map(s => `<small aria-hidden="true">${s[0].toUpperCase()}</small>`).join("")}${"<span></span>".repeat(dt(l[0].dia).getUTCDay())}${l.map(d => `<button data-a="sel" data-dia="${d.dia}" class="${d.dia < est.hoje ? "passou" : ""}" ${d.dia === est.hoje ? 'aria-current="date"' : ""} aria-pressed="${sel.has(d.dia)}" ${d.editavel ? "" : "disabled"} aria-label="${longa(d.dia)}: ${esc(situacao(d))}${turnos(d) ? ", " + turnos(d) : ""}"><span>${+d.dia.slice(8)}</span><i class="${d.motivo === "Fim de semana" || classe(d) === "pend" && !d.editavel ? "" : "pto " + classe(d)}"></i></button>`).join("")}</div></div>
     <p class="legenda">${[["ok", "Ida e volta"], ["par", "Só ida ou só volta"], ["pend", "Falta responder"], ["nao", "Não vou"], ["sem", "Sem transporte"]].map(x => `<span><i class="pto ${x[0]}"></i>${x[1]}</span>`).join("")}</p>
     </div><div><p class="nota so-desktop">Marque os dias no calendário e depois programe todos de uma vez.</p><button class="pri" data-a="programar" id="bprog" ${sel.size ? "" : "hidden"}>Programar ${pl(sel.size, "dia", "dias")}</button>
@@ -571,13 +581,14 @@ const TELAS = {
   },
 
   movimentacao: async () => {
+    if (v.aba === "relatorio" && !pode("relatorios")) v.aba = "dia";
     if (VIAGENS[v.aba]) return VIAGENS[v.aba]();
     const d = await api("GET", "/api/admin/dia?dia=" + v.dia);
     dados.dia = d.dia; dados.viagens = d.viagens;
     const [et, ex] = escolhida(d), l = d.motivo ? [] : d.viagens[et][ex];
     const pend = (t, l, f) => l.length ? `<details class="bx pend-l" ${l.length < 6 ? "open" : ""}><summary><b>${t}: ${l.length}</b></summary>${l.map(p => `<div class="ln"><span>${esc(p.nome)}<small>${esc(f(p))}</small></span></div>`).join("")}</details>` : "";
     return topo("Viagens", longa(d.dia)) + `<main><div class="barra topo-dia">${abas()}<label class="nao-papel" aria-label="Data"><input type="date" value="${d.dia}" data-v="dia" required></label>${d.dia === est.hoje ? btn("ir", "Ver no mapa", 'data-v="onibus"', "bot forte") : ""}</div>
-    ${d.motivo ? `<div class="bx">Sem transporte: ${esc(d.motivo)}</div>` : `<div class="so-papel">${paraPapel(d)}</div><div class="dia-adm"><div>${quadro(d, true)}<div class="lista-cab"><h2>${ex === "ida" ? "Ida" : "Volta"}, ${et}</h2><span>${pl(l.length, "passageiro", "passageiros")}</span></div><div class="links">${d.dia >= est.hoje ? btn("incluir", "Incluir aluno") : ""}${btnAtraso(d)}${btn("imprimir", "Imprimir")}</div><div class="chamada duas-col">${listaEmbarque(l)}</div></div>
+    ${est.pausa ? `<p class="nota alerta nao-papel"><b>Programação em pausa.</b> Os alunos não programam nem alteram viagens. O que já estava marcado continua valendo.</p>` : ""}${d.motivo ? `<div class="bx">Sem transporte: ${esc(d.motivo)}</div>` : `<div class="so-papel">${paraPapel(d)}</div><div class="dia-adm"><div>${quadro(d, true)}<div class="lista-cab"><h2>${ex === "ida" ? "Ida" : "Volta"}, ${et}</h2><span>${pl(l.length, "passageiro", "passageiros")}</span></div><div class="links">${d.dia >= est.hoje ? btn("incluir", "Incluir aluno") : ""}${btnAtraso(d)}${btn("imprimir", "Imprimir")}</div><div class="chamada duas-col">${listaEmbarque(l)}</div></div>
     <div><h2>Pendências</h2>${pend("Não informaram", d.naoInformados, p => p.instituicao) + pend("Volta a confirmar", d.aConfirmar, p => `${p.instituicao}, turno habitual: ${p.turno}`) || '<div class="bx">Nenhuma pendência.</div>'}</div></div>`}</main>`;
   },
   pessoas: async () => {
@@ -591,30 +602,47 @@ const TELAS = {
     const [l, fer] = await Promise.all([api("GET", "/api/admin/bloqueios"), api("GET", "/api/admin/feriados")]), h = est.hoje;
     dados.bloqueios = l; dados.feriados = fer;
     const notas = o => [o.de === o.ate ? S[dt(o.de).getUTCDay()] : "", o.ativo ? "" : o.unico ? "haverá ônibus em " + o.ano : "haverá ônibus todos os anos", o.ativo && o.unico ? "alterado só em " + o.ano : ""].filter(Boolean).join(", ");
-    return topo("Bloqueio de datas", "Recessos e feriados") + `<main><div class="cols"><div><h2>Novo bloqueio</h2><form class="bx" data-f="bloqueio"><div class="duas"><label>Data inicial<input name="de" type="date" min="${h}" required></label><label>Data final<input name="ate" type="date" min="${h}"></label></div>
+    return topo("Bloqueio de datas", "Recessos e feriados") + `<main><div class="cols">${pode("bloquear") ? `<div><h2>Novo bloqueio</h2><form class="bx" data-f="bloqueio"><div class="duas"><label>Data inicial<input name="de" type="date" min="${h}" required></label><label>Data final<input name="ate" type="date" min="${h}"></label></div>
     <small>Para um único dia, deixe a data final vazia.</small><br><label>Motivo<input name="motivo" maxlength="120" placeholder="Ex.: recesso escolar" required></label>
-    <fieldset><legend>Este bloqueio se repete?</legend><label class="ck"><input type="radio" name="anual" value="0" required>Não, só nesta data</label><label class="ck"><input type="radio" name="anual" value="1">Sim, todos os anos</label></fieldset>${err}<button class="pri">Bloquear e avisar alunos</button></form></div>
-    <div><h2>Períodos bloqueados</h2><div class="bx">${l.map(b => `<div class="ln"><span>${b.de === b.ate ? br(b.de) : `${br(b.de)} a ${br(b.ate)}`}<small>${esc(b.motivo)}${b.ate < h ? ", encerrado" : ""}</small></span>${b.ate < h ? "" : `<div class="acs">${btn("editarbloq", "Editar", `data-id="${b.id}" aria-label="Editar bloqueio de ${br(b.de)}"`)}${btn("desbloquear", "Remover", `data-id="${b.id}" aria-label="Remover bloqueio de ${br(b.de)}"`, "sec perigo")}</div>`}</div>`).join("") || "Nenhum período bloqueado."}</div>
-    <h2>Feriados e datas de todo ano</h2><div class="bx">${fer.map(o => `<div class="ln ${o.ativo ? "" : "livre"}"><span>${o.de === o.ate ? br(o.de) : `${br(o.de)} a ${br(o.ate)}`}, ${esc(o.nome)}<small>${notas(o)}</small></span><div class="acs">${btn("feriado", "Alterar", `data-c="${o.chave}" aria-label="Alterar ${esc(o.nome)}"`)}${o.proprio && o.ativo ? btn("tirarferiado", "Remover", `data-c="${o.chave}" aria-label="Remover ${esc(o.nome)}"`, "sec perigo") : ""}</div></div>`).join("")}</div>
+    <fieldset><legend>Este bloqueio se repete?</legend><label class="ck"><input type="radio" name="anual" value="0" required>Não, só nesta data</label><label class="ck"><input type="radio" name="anual" value="1">Sim, todos os anos</label></fieldset>${err}<button class="pri">Bloquear e avisar alunos</button></form></div>` : '<div><p class="nota">O Master não liberou esta função para administradores.</p></div>'}
+    <div><h2>Períodos bloqueados</h2><div class="bx">${l.map(b => `<div class="ln"><span>${b.de === b.ate ? br(b.de) : `${br(b.de)} a ${br(b.ate)}`}<small>${esc(b.motivo)}${b.ate < h ? ", encerrado" : ""}</small></span>${b.ate < h || !pode("bloquear") ? "" : `<div class="acs">${btn("editarbloq", "Editar", `data-id="${b.id}" aria-label="Editar bloqueio de ${br(b.de)}"`)}${btn("desbloquear", "Remover", `data-id="${b.id}" aria-label="Remover bloqueio de ${br(b.de)}"`, "sec perigo")}</div>`}</div>`).join("") || "Nenhum período bloqueado."}</div>
+    <h2>Feriados e datas de todo ano</h2><div class="bx">${fer.map(o => `<div class="ln ${o.ativo ? "" : "livre"}"><span>${o.de === o.ate ? br(o.de) : `${br(o.de)} a ${br(o.ate)}`}, ${esc(o.nome)}<small>${notas(o)}</small></span><div class="acs">${pode("bloquear") ? btn("feriado", "Alterar", `data-c="${o.chave}" aria-label="Alterar ${esc(o.nome)}"`) : ""}${o.proprio && o.ativo && pode("bloquear") ? btn("tirarferiado", "Remover", `data-c="${o.chave}" aria-label="Remover ${esc(o.nome)}"`, "sec perigo") : ""}</div></div>`).join("")}</div>
     <small>A lista mostra a próxima vez de cada data. Fins de semana já ficam sem transporte.</small></div></div></main>`;
   },
   comunicar: async () => {
     const l = await api("GET", "/api/admin/comunicados");
-    return topo("Avisar", "Mensagem aos alunos") + `<main><div class="cols"><div><h2>Novo aviso</h2><form class="bx" data-f="comunicado">${campoSel("dest", "Destinatários", ["Todos", ...T.map(t => [t, "Período da " + t.toLowerCase()]), ["Alunos", "Somente alunos"], ["Estagiários", "Somente estagiários"]], "Todos")}
-    <label>Título<input name="titulo" maxlength="100" required></label><label>Mensagem<textarea name="texto" rows="5" maxlength="2000" required></textarea></label>${err}<button class="pri">Publicar e notificar</button></form></div>
+    return topo("Avisar", "Mensagem aos alunos") + `<main><div class="cols">${pode("avisar") ? `<div><h2>Novo aviso</h2><form class="bx" data-f="comunicado">${campoSel("dest", "Destinatários", ["Todos", ...T.map(t => [t, "Período da " + t.toLowerCase()]), ["Alunos", "Somente alunos"], ["Estagiários", "Somente estagiários"]], "Todos")}
+    <label>Título<input name="titulo" maxlength="100" required></label><label>Mensagem<textarea name="texto" rows="5" maxlength="2000" required></textarea></label>${err}<button class="pri">Publicar e notificar</button></form></div>` : '<div><p class="nota">O Master não liberou esta função para administradores.</p></div>'}
     <div><h2>Publicados</h2>${l.map(c => `<div class="bx"><div class="cab"><b>${esc(c.titulo)}</b><small>${br(c.criado)}</small></div><p class="pre">${esc(c.texto)}</p><small class="pe">Para: ${esc(c.dest)}, ${pl(c.enviados, "destinatário", "destinatários")}</small></div>`).join("") || vazio("Nenhum aviso publicado", "Os avisos que você enviar ficam guardados aqui.")}</div></div></main>`;
   },
   ajustes: async () => {
-    const [c, a, cp] = await Promise.all(["config", "auditoria", "copias"].map(x => api("GET", "/api/admin/" + x)));
-    dados.modelo = c.modeloTermo;
-    return topo("Ajustes", "Prazos, termo e dados") + `<main><form data-f="config"><div class="grade">${T.map(t => `<section><h2>${t}</h2><div class="bx">${["ida", "volta"].map(d => { const p = c.prazos[t][d], n = `${t}.${d}`; return `<h3>${d === "ida" ? "Ida" : "Volta"}</h3><div class="duas"><label>Alterar até<input type="time" name="hora.${n}" value="${p.hora}" required></label>${campoSel("vesp." + n, "Do dia", [["1", "Anterior"], ["0", "Da viagem"]], p.vespera ? "1" : "0")}</div>`; }).join("")}</div></section>`).join("")}</div>
-    <h2>Termo de responsabilidade</h2><div class="bx"><label>Texto do termo<textarea name="termo" rows="9" maxlength="6000" placeholder="Vazio: o aceite não é exigido">${esc(c.termo)}</textarea></label><small>Ao salvar um texto novo, todos os alunos precisam ler e aceitar antes de continuar usando o sistema.</small>${c.termo ? "" : btn("modelo", "Usar o modelo sugerido")}</div>
-    <h2>Privacidade</h2><div class="bx tres"><label>Responsável pelos dados<input name="responsavel" maxlength="120" value="${esc(c.responsavel)}" required></label><label>Contato para pedidos<input name="contato" maxlength="120" value="${esc(c.contato)}" required></label><label>Apagar registros após (meses)<input name="retencao" type="number" min="3" max="60" value="${c.retencaoMeses}" required></label></div>
-    <h2>Rastreamento do ônibus</h2><div class="bx tres"><label>Encerrar sozinho se ficar sem sinal por (minutos)<input name="tolerancia" type="number" min="5" max="120" value="${c.toleranciaRastreio}" required></label></div>${err}<button class="pri">Salvar ajustes</button></form>
-    <h2>Cópias de segurança</h2><div class="bx"><p class="nota">O sistema faz uma cópia por dia e guarda por 14 dias. Elas ficam só neste computador ou servidor.</p>${btn("copiar", "Fazer cópia agora", "", "bot")}<details class="copias"><summary>Ver cópias</summary><div id="copias">${linhasCopias(cp)}</div></details></div>
-    <h2>Últimas ações</h2><details class="bx"><summary>Ver registro</summary>${a.map(x => `<div class="ln"><span>${esc(x.acao)}${x.alvo ? ": " + esc(x.alvoNome || "pessoa excluída nº " + x.alvo) : ""}<small>${br(x.quando)}, ${esc(x.quem || "acesso excluído")}${x.detalhe ? ", " + esc(x.detalhe) : ""}</small></span></div>`).join("")}</details>${btn("ir", "Minha conta", 'data-v="conta"', "bot")}</main>`;
+    const c = await api("GET", "/api/admin/config"), ver = v.ajuste, subt = { regras: "Prazos, pausa e termo", acesso: "Permissões e conexões", dados: "Limpeza, cópia e registro" };
+    const tela = { regras: async () => {
+      dados.modelo = c.modeloTermo;
+      return `<form data-f="config"><div class="grade">${T.map(t => `<section><h2>${t}</h2><div class="bx">${["ida", "volta"].map(d => { const p = c.prazos[t][d], n = `${t}.${d}`; return `<h3>${d === "ida" ? "Ida" : "Volta"}</h3><div class="duas"><label>Alterar até<input type="time" name="hora.${n}" value="${p.hora}" required></label>${campoSel("vesp." + n, "Do dia", [["1", "Anterior"], ["0", "Da viagem"]], p.vespera ? "1" : "0")}</div>`; }).join("")}</div></section>`).join("")}</div>
+    <h2>Rastreamento do ônibus</h2><div class="bx tres"><label>Encerrar sozinho se ficar sem sinal por (minutos)<input name="tolerancia" type="number" min="5" max="120" value="${c.toleranciaRastreio}" required></label></div>
+    <h2>Pausa da programação</h2><div class="bx"><label class="ck"><input type="checkbox" name="pausa" ${c.pausa.ativa ? "checked" : ""}>Pausar a programação dos alunos</label><label>Recado para os alunos<textarea name="recado" rows="3" maxlength="300" placeholder="Ex.: Estamos de férias. A programação volta em 1º de fevereiro.">${esc(c.pausa.recado)}</textarea></label><small>Durante a pausa, o aluno vê o recado no Início e não programa nem altera viagens. O que já estava marcado continua valendo. Para dias sem ônibus, use Bloqueios.</small></div>
+    <h2>Termo de responsabilidade</h2><div class="bx"><label>Texto do termo<textarea name="termo" rows="9" maxlength="6000" placeholder="Vazio: o aceite não é exigido">${esc(c.termo)}</textarea></label><small>Ao salvar um texto novo, todos os alunos precisam ler e aceitar antes de continuar usando o sistema.</small>${c.termo ? "" : btn("modelo", "Usar o modelo sugerido")}</div>${err}<button class="pri">Salvar ajustes</button></form>`;
+    }, acesso: async () => {
+      const [l, pes] = await Promise.all(["acessos", "pessoas"].map(x => api("GET", "/api/admin/" + x)));
+      dados.outros = pes.filter(p => p.papel === "admin" && !p.inativo && p.id !== est.eu.id);
+      return `<form data-f="config"><h2>Tempo para desconectar</h2><div class="bx"><div class="tres">${[["admin", "Administrador"], ["motorista", "Motorista"], ["aluno", "Aluno"]].map(([p, nome]) => { const x = c.acesso[p], d = x % 24 === 0; return `<div class="tempo"><label>${nome}<input name="tempo.${p}" type="number" min="1" max="${LIMITE_ACESSO[p][d ? "d" : "h"]}" inputmode="numeric" value="${d ? x / 24 : x}" required></label><select name="unid.${p}" data-unid="${p}" aria-label="${nome}: horas ou dias">${opts([["h", "horas"], ["d", "dias"]], d ? "d" : "h")}</select></div>`; }).join("")}</div><small>O tempo conta a partir da entrada. Quando acaba, a pessoa precisa entrar de novo com CPF e PIN ou senha. Um tempo menor já vale para quem está conectado; um tempo maior vale na próxima entrada.</small></div>
+    <h2>O que o Administrador pode fazer</h2><div class="bx">${PODERES.map(([x, t]) => `<label class="ck"><input type="checkbox" name="pode.${x}" ${c.permissoes[x] ? "checked" : ""}>${t}</label>`).join("")}<small>Vale para todos os administradores. O Master sempre pode tudo. Viagens, presenças, atrasos e cadastros continuam liberados.</small></div>
+    <h2>PIN inicial de alunos e motoristas</h2><div class="bx">${fichas("pinInicial", [["sorteado", "Sorteado"], ["cpf", "6 primeiros números do CPF"]], c.pinInicial)}<small>O sorteado aparece uma vez, ao cadastrar, para você entregar à pessoa. É o mais seguro: o do CPF pode ser adivinhado por quem souber o número. Quem já tem PIN continua com o mesmo.</small></div>${err}<button class="pri">Salvar ajustes</button></form>
+    <h2>Acessos abertos</h2><div class="bx"><p>${pl(l.length, "pessoa conectada", "pessoas conectadas")}</p><details class="copias"><summary>Ver quem está conectado</summary><div id="acessos">${linhasAcessos(l)}</div></details>${btn("todosfora", "Desconectar todos", "", "sec perigo")}</div>
+    <h2>Passar o Master</h2><div class="bx"><p class="nota">Use quando mudar o responsável na Sec. de Educação. Você passa a ser Administrador.</p>${dados.outros.length ? btn("passar", "Passar para outra pessoa", "", "bot") : "<p>Cadastre antes outro administrador, em Pessoas.</p>"}</div>`;
+    }, dados: async () => {
+      const [a, cp] = await Promise.all(["auditoria", "copias"].map(x => api("GET", "/api/admin/" + x)));
+      return `<form data-f="config"><h2>Limpeza dos registros</h2><div class="bx"><div class="tres"><label>Apagar registros após (meses)<input name="retencao" type="number" min="3" max="60" inputmode="numeric" value="${c.retencaoMeses}" required></label></div><small>Depois desse tempo, o sistema apaga sozinho viagens, presenças, avisos, bloqueios encerrados, últimas ações e cadastros desativados. Quem está ativo continua cadastrado. Ao diminuir o número, os registros mais antigos que o novo prazo são apagados na próxima limpeza automática.</small></div>${err}<button class="pri">Salvar ajustes</button></form>
+    <h2>Cópias de segurança</h2><div class="bx"><p class="nota">O sistema faz uma cópia por dia e guarda as duas mais recentes. Quando chega uma nova, a mais antiga é apagada. Baixe uma de vez em quando e guarde fora do sistema.</p><div id="copias">${linhasCopias(cp)}</div>${btn("copiar", "Fazer cópia agora", "", "bot")}</div>
+    <h2>Registro de ações</h2><form class="bx" data-f="registro"><div class="tres"><label>Nome da pessoa<input name="nome" type="search" maxlength="100" autocomplete="off"></label><label>De<input name="de" type="date" max="${est.hoje}"></label><label>Até<input name="ate" type="date" max="${est.hoje}"></label></div>${err}<button class="bot">Buscar</button></form><div class="bx" id="registro">${linhasRegistro(a)}${maisRegistro(a)}</div>`;
+    } };
+    return topo("Ajustes", subt[ver]) + `<main><div class="abas partes" role="group" aria-label="Partes dos ajustes">${[["regras", "Regras"], ["acesso", "Acesso"], ["dados", "Dados"]].map(([x, t]) => `<button type="button" data-a="ajuste" data-v="${x}" aria-pressed="${ver === x}">${t}</button>`).join("")}</div>${await tela[ver]()}${btn("ir", "Minha conta", 'data-v="conta"', "bot")}</main>`;
   },
 };
+// Maior tempo aceito, em horas e em dias. O servidor confere de novo.
+const LIMITE_ACESSO = { admin: { h: 720, d: 30 }, motorista: { h: 720, d: 30 }, aluno: { h: 2160, d: 90 } };
+document.addEventListener("change", e => { const p = e.target.dataset?.unid; if (p) e.target.form.elements["tempo." + p].max = LIMITE_ACESSO[p][e.target.value]; });
 // Ordem escolhida no cabeçalho da lista: quem não tem o dado fica no fim, nos dois sentidos.
 const COLUNAS = { nome: ["Nome", p => p.nome], inst: ["Instituição", p => p.papel === "aluno" ? p.instituicao : ""], validade: ["Validade", p => p.papel === "aluno" ? p.valido_ate : ""] };
 const marcados = new Set(); // pessoas selecionadas para uma ação em grupo
@@ -624,28 +652,28 @@ function filtradas() {
     .sort((a, b) => { const x = valor(a), y = valor(b); return !x || !y ? !x - !y : s * x.localeCompare(y, "pt-BR", { sensitivity: "base" }); });
 }
 function listaPessoas() {
-  const l = filtradas(), livres = l.filter(p => p.id !== est.eu.id);
+  const l = filtradas(), livres = l.filter(p => !fixo(p));
   const quem = p => {
-    const prazo = prazoCadastro(p.valido_ate), dado = p.papel === "aluno" ? `${esc(p.categoria)}, ${esc(p.instituicao)}, ${p.periodos.join(", ")}` : PAPEL[p.papel];
+    const prazo = prazoCadastro(p.valido_ate), dado = p.papel === "aluno" ? `${esc(p.categoria)}, ${esc(p.instituicao)}, ${p.periodos.join(", ")}` : papelDe(p);
     const estado = [p.papel !== "aluno" || prazo ? "" : p.valido_ate ? "válido até " + br(p.valido_ate) : "sem validade definida", p.inativo ? "desativado" : p.trocar ? "ainda não entrou com o PIN atual" : p.termo?.pendente ? "termo pendente" : ""].filter(Boolean).join(", ");
     return `${esc(p.nome)}<small><i>${dado}</i>${estado ? '<i class="sp">, </i>' : ""}<i>${estado}${prazo ? `<b class="prazo ${prazo}">${prazo === "venceu" ? "Venceu em" : "Vence em"} ${br(p.valido_ate)}</b>` : ""}</i></small>`;
   };
   const linha = p => v.varios
-    ? `<label class="ln"><input type="checkbox" data-marca="${p.id}" ${marcados.has(p.id) ? "checked" : ""} ${p.id === est.eu.id ? "disabled" : ""}><span>${quem(p)}</span></label>`
-    : `<div class="ln ${aoLado() && dados.aberta === p.id ? "atual" : ""}" data-id="${p.id}"><span data-a="pessoa" data-id="${p.id}">${quem(p)}</span><div class="acs">${!p.inativo && prazoCadastro(p.valido_ate) ? btn("renovar", "Renovar", `data-id="${p.id}" aria-label="Renovar cadastro de ${esc(p.nome)}"`) : ""}${p.id === est.eu.id ? "" : `<button type="button" class="mais" data-a="mais" aria-expanded="false" aria-label="Opções de ${esc(p.nome)}"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="5" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="12" cy="19" r="2"/></svg></button><div class="menu">`}${p.id === est.eu.id ? "" : btn("novopin", p.papel === "admin" ? "Nova senha" : "PIN padrão", `data-id="${p.id}" aria-label="Gerar novo PIN para ${esc(p.nome)}"`)}${btn("pessoa", "Abrir", `data-id="${p.id}" aria-label="Abrir ${esc(p.nome)}"`)}${p.id === est.eu.id ? "" : "</div>"}</div></div>`;
+    ? `<label class="ln"><input type="checkbox" data-marca="${p.id}" ${marcados.has(p.id) ? "checked" : ""} ${fixo(p) ? "disabled" : ""}><span>${quem(p)}</span></label>`
+    : `<div class="ln ${aoLado() && dados.aberta === p.id ? "atual" : ""}" data-id="${p.id}"><span data-a="pessoa" data-id="${p.id}">${quem(p)}</span><div class="acs">${!p.inativo && pode("renovar") && prazoCadastro(p.valido_ate) ? btn("renovar", "Renovar", `data-id="${p.id}" aria-label="Renovar cadastro de ${esc(p.nome)}"`) : ""}${fixo(p) ? "" : `<button type="button" class="mais" data-a="mais" aria-expanded="false" aria-label="Opções de ${esc(p.nome)}"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="5" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="12" cy="19" r="2"/></svg></button><div class="menu">`}${fixo(p) ? "" : btn("novopin", p.papel === "admin" ? "Nova senha" : est.pinCpf ? "PIN padrão" : "Novo PIN", `data-id="${p.id}" aria-label="Gerar novo PIN para ${esc(p.nome)}"`)}${btn("pessoa", "Abrir", `data-id="${p.id}" aria-label="Abrir ${esc(p.nome)}"`)}${fixo(p) ? "" : "</div>"}</div></div>`;
   const ordem = `<div class="ordem nao-papel" role="group" aria-label="Ordenar a lista">${Object.entries(COLUNAS).map(([c, [t]]) => `<button type="button" data-a="ordenar" data-c="${c}" aria-pressed="${v.ord === c}" aria-label="Ordenar por ${t.toLowerCase()}${v.ord === c ? v.desc ? ", ordem decrescente" : ", ordem crescente" : ""}">${t}<svg viewBox="0 0 12 12" aria-hidden="true"><path d="${v.ord === c && v.desc ? "M2 4l4 4 4-4" : "M2 8l4-4 4 4"}"/></svg></button>`).join("")}</div>`;
   return `<div class="cab-lista"><p role="status" class="qtd">${pl(l.length, "pessoa", "pessoas")}</p>${v.varios ? livres.length ? btn("todos", livres.every(p => marcados.has(p.id)) ? "Desmarcar todas" : "Marcar todas") : "" : btn("varios", "Selecionar várias")}</div><div class="bx gente">${l.length ? ordem + l.map(linha).join("") : "Ninguém encontrado. Mude a busca ou os filtros."}</div>`;
 }
 const escolhidas = () => dados.pessoas.filter(p => marcados.has(p.id));
 const ativos = () => escolhidas().filter(p => !p.inativo);
 const recebem = () => ativos().filter(p => p.papel === "aluno");
-const nomes = l => `<p class="nomes" tabindex="0">${l.map(p => `${esc(p.nome)}, ${p.papel === "aluno" ? esc(p.instituicao) : PAPEL[p.papel]}`).join("<br>")}</p>`;
+const nomes = l => `<p class="nomes" tabindex="0">${l.map(p => `${esc(p.nome)}, ${p.papel === "aluno" ? esc(p.instituicao) : papelDe(p)}`).join("<br>")}</p>`;
 function barraLote() {
   const n = marcados.size, vis = new Set(filtradas().map(p => p.id)), fora = [...marcados].filter(id => !vis.has(id)).length;
-  return `<b role="status">${n ? pl(n, "selecionada", "selecionadas") : "Nenhuma selecionada"}${fora ? `<small>${fora} fora do filtro atual</small>` : ""}</b><div>${btn("avisarvarios", "Avisar", recebem().length ? "" : "disabled", "bot")}${btn("desativarvarios", "Desativar", ativos().length ? "" : "disabled", "sec perigo")}${btn("varios", "Cancelar")}</div>`;
+  return `<b role="status">${n ? pl(n, "selecionada", "selecionadas") : "Nenhuma selecionada"}${fora ? `<small>${fora} fora do filtro atual</small>` : ""}</b><div>${pode("avisar") ? btn("avisarvarios", "Avisar", recebem().length ? "" : "disabled", "bot") : ""}${btn("desativarvarios", "Desativar", ativos().length ? "" : "disabled", "sec perigo")}${btn("varios", "Cancelar")}</div>`;
 }
 function pintarLote() {
-  const e = $("#lote"), t = $("[data-a=todos]"), l = filtradas().filter(p => p.id !== est.eu.id);
+  const e = $("#lote"), t = $("[data-a=todos]"), l = filtradas().filter(p => !fixo(p));
   e.hidden = !v.varios; e.innerHTML = barraLote();
   if (t) t.textContent = l.every(p => marcados.has(p.id)) ? "Desmarcar todas" : "Marcar todas";
 }
@@ -653,9 +681,14 @@ const mostrarLista = () => { $("#lista").innerHTML = listaPessoas(); pintarLote(
 const fimLote = m => { v.varios = false; marcados.clear(); return depois(m); };
 
 function formPessoa(p) {
+  if (p && p.id !== est.eu.id && fixo(p)) {
+    abrir(`<h2 id="folha-titulo">${esc(p.nome)}</h2><p>${papelDe(p)}, CPF ${p.cpf}</p><p class="nota">Só o Master pode alterar ou remover administradores.</p>${btn("fechar", "Fechar")}`);
+    dados.aberta = p.id;
+    return;
+  }
   const papel = p?.papel || "aluno", per = p?.periodos || [];
-  abrir(`<h2 id="folha-titulo">${p ? "Editar cadastro" : "Cadastrar pessoa"}</h2>${p ? `<div class="quem"><b>${esc(p.nome)}</b><span>${PAPEL[papel]}, CPF ${p.cpf}</span>${p.inativo ? `<span>Desativado em ${br(p.inativo)}</span>` : ""}${p.termo ? `<span>${p.termo.pendente ? "Termo pendente" : "Termo aceito em " + br(p.termo.em)}</span>` : ""}</div>` : ""}<form data-f="pessoa" data-id="${p?.id || ""}">
-  <section class="f-sec"><h3>Dados pessoais</h3>${p ? "" : campoSel("papel", "Tipo de acesso", Object.entries(PAPEL), papel, "data-papel") + '<label>CPF<input name="cpf" inputmode="numeric" maxlength="14" data-cpf autocomplete="off" required></label>'}
+  abrir(`<h2 id="folha-titulo">${p ? "Editar cadastro" : "Cadastrar pessoa"}</h2>${p ? `<div class="quem"><b>${esc(p.nome)}</b><span>${papelDe(p)}, CPF ${p.cpf}</span>${p.inativo ? `<span>Desativado em ${br(p.inativo)}</span>` : ""}${p.termo ? `<span>${p.termo.pendente ? "Termo pendente" : "Termo aceito em " + br(p.termo.em)}</span>` : ""}</div>` : ""}<form data-f="pessoa" data-id="${p?.id || ""}">
+  <section class="f-sec"><h3>Dados pessoais</h3>${p ? "" : campoSel("papel", "Tipo de acesso", Object.entries(PAPEL).filter(([x]) => x !== "admin" || est.eu.master), papel, "data-papel") + '<label>CPF<input name="cpf" inputmode="numeric" maxlength="14" data-cpf autocomplete="off" required></label>'}
   <label>Nome completo<input name="nome" maxlength="100" value="${esc(p?.nome)}" autocomplete="off" required></label>
   <label>Telefone com DDD<input name="tel" type="tel" maxlength="15" value="${esc(tel(p?.tel || ""))}" data-tel required></label></section>
   <section class="f-sec" id="so-aluno" ${papel === "aluno" ? "" : "hidden"}><h3>Transporte</h3>${campoSel("instituicao", "Instituição", dados.inst, p?.instituicao)}
@@ -663,18 +696,18 @@ function formPessoa(p) {
   <fieldset><legend>Categoria</legend>${fichas("categoria", [["Aluno", "Aluno"], ["Estagiário", "Estagiário"]], p?.categoria || "Aluno")}</fieldset>
   <fieldset><legend>Períodos que a pessoa usa</legend>${fichas("periodos", T.map(t => [t, t]), per, "", "checkbox")}</fieldset>${p ? '<small>Retirar um período cancela as viagens futuras nele e avisa a pessoa.</small>' : ""}
   <div class="duas" id="habitual" ${per.length > 1 ? "" : "hidden"}>${campoSel("per_ida", "Ida habitual", per, p?.per_ida)}${campoSel("per_volta", "Volta habitual", per, p?.per_volta)}</div>
-  <label>Validade do cadastro<input type="date" name="valido_ate" ${p?.valido_ate < est.hoje ? "" : `min="${est.hoje}"`} value="${p?.valido_ate || ""}"></label>${PRAZOS}<small>${prazoCadastro(p?.valido_ate) === "venceu" ? "<b class=\"prazo venceu\">Cadastro vencido.</b> " : ""}${p ? "Renove só com a pessoa presente. " : ""}Sem data, o cadastro não vence.</small></section>
+  <label>Validade do cadastro<input type="date" name="valido_ate" ${p?.valido_ate < est.hoje ? "" : `min="${est.hoje}"`} value="${p?.valido_ate || ""}" ${p && !pode("renovar") ? "disabled" : ""}></label>${p && !pode("renovar") ? "" : PRAZOS}<small>${prazoCadastro(p?.valido_ate) === "venceu" ? "<b class=\"prazo venceu\">Cadastro vencido.</b> " : ""}${p ? pode("renovar") ? "Renove só com a pessoa presente. " : "Só o Master pode renovar. " : ""}Sem data, o cadastro não vence.</small></section>
   ${err}<button class="pri">${p ? "Salvar cadastro" : "Cadastrar"}</button></form>
-  ${p && p.id !== est.eu.id ? `<section class="f-sec acesso"><h3>Acesso</h3><div class="ln"><span>${p.papel === "admin" ? "Senha" : "PIN"}<small>${p.papel === "admin" ? "Se a pessoa esqueceu a senha" : "Se a pessoa esqueceu o PIN"}</small></span>${btn("novopin", p.papel === "admin" ? "Gerar senha" : "Voltar ao padrão", `data-id="${p.id}"`)}</div>
+  ${p && p.id !== est.eu.id ? `<section class="f-sec acesso"><h3>Acesso</h3><div class="ln"><span>${p.papel === "admin" ? "Senha" : "PIN"}<small>${p.papel === "admin" ? "Se a pessoa esqueceu a senha" : "Se a pessoa esqueceu o PIN"}</small></span>${btn("novopin", p.papel === "admin" ? "Gerar senha" : est.pinCpf ? "Voltar ao padrão" : "Gerar PIN", `data-id="${p.id}"`)}</div>
   <div class="ln"><span>${p.inativo ? "Cadastro desativado" : "Desativar"}<small>${p.inativo ? "A pessoa não consegue entrar" : "Tira o acesso e guarda o histórico"}</small></span>${btn("ativo", p.inativo ? "Reativar" : "Desativar", `data-id="${p.id}" data-on="${p.inativo ? 1 : ""}"`)}</div>
-  <div class="ln"><span>Excluir<small>Apaga tudo, sem volta</small></span>${btn("excluir", "Excluir", `data-id="${p.id}"`, "sec perigo")}</div></section>` : ""}${btn("fechar", "Cancelar")}`, !!p);
+  ${pode("excluir") ? `<div class="ln"><span>Excluir<small>Apaga tudo, sem volta</small></span>${btn("excluir", "Excluir", `data-id="${p.id}"`, "sec perigo")}</div>` : ""}</section>` : ""}${btn("fechar", "Cancelar")}`, !!p);
   dados.aberta = p?.id;
   for (const x of document.querySelectorAll("#lista .ln")) x.classList.toggle("atual", +x.dataset.id === dados.aberta);
 }
-const rotuloPin = p => p.papel === "admin" ? "Nova senha provisória" : "Voltar ao PIN padrão";
-const mostrarPin = (nome, r) => abrir(r.padrao
+const rotuloPin = p => p.papel === "admin" ? "Nova senha provisória" : est.pinCpf ? "Voltar ao PIN padrão" : "Gerar novo PIN";
+const mostrarPin = (nome, r, papel) => abrir(r.padrao
   ? `<h2 id="folha-titulo">PIN de ${esc(nome)}</h2><p>O PIN é formado pelos <b>seis primeiros números do CPF</b> da pessoa.</p><br><p>Ao entrar, ela precisa criar um PIN próprio. Peça que faça isso logo: até lá, quem souber o CPF consegue entrar no lugar dela.</p>${btn("fechar", "Entendi", "", "pri")}`
-  : `<h2 id="folha-titulo">Senha provisória de ${esc(nome)}</h2><p class="pin">${r.pin}</p><p>Anote e entregue só a esta pessoa. Ela não será mostrada de novo e será trocada no primeiro uso.</p>${btn("fechar", "Já anotei", "", "pri")}`);
+  : `<h2 id="folha-titulo">${papel === "admin" ? "Senha provisória" : "PIN provisório"} de ${esc(nome)}</h2><p class="pin">${r.pin}</p><p>Anote e entregue só a esta pessoa. ${papel === "admin" ? "A senha" : "O PIN"} aparece só agora. No primeiro acesso, a pessoa cria ${papel === "admin" ? "a própria" : "o próprio"}.</p>${btn("fechar", "Já anotei", "", "pri")}`);
 // Trajetos do aluno escolhido: mostra o que ele já tem no dia e oferece só os turnos do cadastro.
 const trechosIncluir = p => ["ida", "volta"].map(x => {
   const tem = T.find(t => dados.viagens[t][x].some(y => y.id === p.id));
@@ -719,6 +752,7 @@ function ajustarFolha() {
 
 const NAV = { aluno: [["inicio", "Início"], ["agenda", "Agenda"], ["onibus", "Ônibus"], ["avisos", "Avisos"], ["conta", "Conta"]], motorista: [["embarque", "Embarque"], ["rastreio", "Rastreamento"], ["conta", "Conta"]],
   admin: [["movimentacao", "Viagens"], ["pessoas", "Pessoas"], ["bloqueios", "Bloqueios"], ["comunicar", "Avisar"], ["ajustes", "Ajustes"]] };
+NAV.administrador = [...NAV.admin.slice(0, -1), ["conta", "Conta"]]; // os Ajustes são do Master
 const selo = () => est.naoLidas ? `<b class="selo" aria-label="${pl(est.naoLidas, "aviso novo", "avisos novos")}">${est.naoLidas > 9 ? "9+" : est.naoLidas}</b>` : "";
 // A barra continua na página ao trocar de tela, e a marca azul desliza até o ícone escolhido.
 function marcarNav(t) {
@@ -759,7 +793,7 @@ addEventListener("popstate", async e => {
   if (folha.open) { tentarFechar(); if (onde.n !== s.n) { retomando = true; history.go(onde.n - s.n); return; } }
   onde = s;
   if (!est.eu || est.eu.trocar || est.termo?.pendente || tela === "escolher") return;
-  const telas = [...NAV[est.eu.papel].map(x => x[0]), ...(est.eu.papel === "admin" ? ["conta", "onibus"] : [])];
+  const telas = [...NAV[menuDe(est.eu)].map(x => x[0]), ...(est.eu.papel === "admin" ? ["conta", "onibus"] : [])];
   if (!telas.includes(s.t)) onde = { ...s, t: telas[0] };
   sel.clear();
   await desenhar(onde.t, true);
@@ -779,16 +813,16 @@ async function desenhar(t = tela, foco = false) {
   if (tela !== t) { if (aoLado()) fechar(); v.varios = false; marcados.clear(); }
   tela = t;
   registrar(t);
-  const nav = est.eu && !est.eu.trocar && !est.termo?.pendente && t !== "escolher" ? NAV[est.eu.papel] : null;
+  const nav = est.eu && !est.eu.trocar && !est.termo?.pendente && t !== "escolher" ? NAV[menuDe(est.eu)] : null;
   app.className = t !== "escolher" && est.eu && est.eu.papel !== "aluno" ? "largo" : "";
   h += t === "entrar" ? "" : LOGO;
   const barra = $("nav");
-  if (nav && barra?.dataset.papel === est.eu.papel) {
+  if (nav && barra?.dataset.papel === menuDe(est.eu)) {
     for (const x of [...app.children]) if (x !== barra) x.remove();
     barra.insertAdjacentHTML("beforebegin", h);
     const b = barra.querySelector('[data-v="avisos"]');
     if (b && (b.querySelector(".selo")?.outerHTML || "") !== selo()) { b.querySelector(".selo")?.remove(); b.insertAdjacentHTML("beforeend", selo()); }
-  } else app.innerHTML = h + (nav ? `<nav aria-label="Principal" data-papel="${est.eu.papel}"><div class="marca">${MARCA_H}</div>${nav.map(x => `<button data-a="ir" data-v="${x[0]}">${svg(`<g class="vazio-i">${ICO[x[0]]}</g><g class="cheio">${CHEIO[x[0]]}</g>`)}<span>${x[1]}</span>${x[0] === "avisos" ? selo() : ""}</button>`).join("")}</nav>` : "");
+  } else app.innerHTML = h + (nav ? `<nav aria-label="Principal" data-papel="${menuDe(est.eu)}"><div class="marca">${MARCA_H}</div>${nav.map(x => `<button data-a="ir" data-v="${x[0]}">${svg(`<g class="vazio-i">${ICO[x[0]]}</g><g class="cheio">${CHEIO[x[0]]}</g>`)}<span>${x[1]}</span>${x[0] === "avisos" ? selo() : ""}</button>`).join("")}</nav>` : "");
   marcarNav(t);
   pintarVivo();
   pintar();
@@ -807,7 +841,7 @@ async function iniciar(entrou) {
   const e = est.eu, [, alvo, dono] = ALVO.exec(location.hash) || [];
   // A notificação pode ser de outro cadastro da mesma pessoa.
   if (e && !e.trocar && +dono && +dono !== e.id && tx.fase !== "ativo" && est.perfis?.some(x => x.id === +dono)) { await api("POST", "/api/perfil", { id: +dono }); return iniciar(); }
-  await desenhar(!e ? (est.configurar ? "configurar" : "entrar") : e.trocar ? "trocar" : est.termo?.pendente ? "termo" : entrou === true && est.perfis?.length > 1 && !dono ? "escolher" : alvo && e.papel === "aluno" ? alvo : e.papel === "motorista" && (nesteAparelho() || tx.fase === "ativo") ? "rastreio" : NAV[e.papel][0][0], true);
+  await desenhar(!e ? (est.configurar ? "configurar" : "entrar") : e.trocar ? "trocar" : est.termo?.pendente ? "termo" : entrou === true && est.perfis?.length > 1 && !dono ? "escolher" : alvo && e.papel === "aluno" ? alvo : e.papel === "motorista" && (nesteAparelho() || tx.fase === "ativo") ? "rastreio" : NAV[menuDe(e)][0][0], true);
   if (alvo && tela === alvo) history.replaceState(history.state, "", location.pathname); // o próximo acesso volta a abrir no Início
 }
 addEventListener("hashchange", () => { if (ALVO.test(location.hash)) iniciar(); }); // toque na notificação com o sistema já aberto
@@ -944,7 +978,7 @@ const ACOES = {
   ordenar: d => { v.desc = v.ord === d.c && !v.desc; v.ord = d.c; mostrarLista(); $(`[data-a=ordenar][data-c=${d.c}]`).focus({ preventScroll: true }); },
   varios: () => { if (aoLado()) fechar(); v.varios = !v.varios; marcados.clear(); mostrarLista(); $(v.varios ? "[data-a=todos]" : "[data-a=varios]")?.focus({ preventScroll: true }); },
   todos: () => {
-    const l = filtradas().filter(p => p.id !== est.eu.id), tirar = l.every(p => marcados.has(p.id));
+    const l = filtradas().filter(p => !fixo(p)), tirar = l.every(p => marcados.has(p.id));
     for (const p of l) tirar ? marcados.delete(p.id) : marcados.add(p.id);
     mostrarLista(); $("[data-a=todos]")?.focus({ preventScroll: true });
   },
@@ -964,8 +998,8 @@ const ACOES = {
     if (![...s.options].some(o => o.value === r.nome)) { s.add(new Option(r.nome)); dados.inst.push(r.nome); }
     s.value = r.nome; i.value = ""; i.closest("details").open = false; s.focus();
   },
-  novopin: d => { const p = dados.pessoas.find(p => p.id === +d.id); confirmar(rotuloPin(p) + "?", p.papel === "admin" ? "A pessoa precisará entrar de novo com a senha que será mostrada." : "A pessoa precisará entrar de novo com os seis primeiros números do CPF e criar outro PIN.", "novopin2", `data-id="${p.id}"`, p.papel === "admin" ? "Gerar senha" : "Voltar ao padrão", false, quemE(p)); },
-  novopin2: async d => { const p = dados.pessoas.find(p => p.id === +d.id), r = await api("POST", `/api/admin/pessoas/${p.id}/pin`); await desenhar(); mostrarPin(p.nome, r); },
+  novopin: d => { const p = dados.pessoas.find(p => p.id === +d.id); confirmar(rotuloPin(p) + "?", p.papel === "admin" ? "A pessoa precisará entrar de novo com a senha que será mostrada." : est.pinCpf ? "A pessoa precisará entrar de novo com os seis primeiros números do CPF e criar outro PIN." : "O PIN atual deixa de valer. A pessoa entra com o PIN que será mostrado e cria outro.", "novopin2", `data-id="${p.id}"`, p.papel === "admin" ? "Gerar senha" : est.pinCpf ? "Voltar ao padrão" : "Gerar PIN", false, quemE(p)); },
+  novopin2: async d => { const p = dados.pessoas.find(p => p.id === +d.id), r = await api("POST", `/api/admin/pessoas/${p.id}/pin`); await desenhar(); mostrarPin(p.nome, r, p.papel); },
   ativo: async d => {
     const p = dados.pessoas.find(p => p.id === +d.id);
     if (d.on) { await api("POST", `/api/admin/pessoas/${p.id}/ativo`, { ativo: true }); return depois(p.nome + " foi reativado."); }
@@ -995,14 +1029,24 @@ const ACOES = {
     const o = dados.feriados.find(o => o.chave === d.c), r = await api("PUT", "/api/admin/feriados", { chave: o.chave, ano: o.ano, ativo: false, todos: !!d.todos });
     await depois(`${o.nome}: haverá ônibus ${d.todos ? "a partir de" : "em"} ${o.ano}. ${pl(r.avisados, "pessoa avisada", "pessoas avisadas")}.`);
   },
-  copiar: async () => { $("#copias").innerHTML = linhasCopias(await api("POST", "/api/admin/copias")); avisar("Cópia feita."); },
+  ajuste: d => { v.ajuste = d.v; return desenhar(tela, true); },
+  copiar: async () => { await api("POST", "/api/admin/copias"); await depois("Cópia feita. Ficam guardadas as duas mais recentes."); },
+  baixarcopia: d => abrir(`<h2 id="folha-titulo">Baixar a cópia de ${esc(d.q)}?</h2><p>O arquivo tem CPF e telefone de todas as pessoas. Guarde em lugar seguro e não envie por WhatsApp ou e-mail.</p>
+    <form data-f="baixarcopia" data-n="${esc(d.n)}">${campoSenha()}${err}<button class="pri">Baixar cópia</button></form>${btn("fechar", "Cancelar")}`),
+  maisregistro: async (d, b) => { const l = await buscaRegistro(d.antes); b.remove(); $("#registro").insertAdjacentHTML("beforeend", linhasRegistro(l) + maisRegistro(l)); },
+  desconectar: d => confirmar(`Desconectar ${d.nome}?`, "A pessoa sai de todos os aparelhos e precisa entrar de novo. O PIN ou a senha não mudam.", "desconectar2", `data-id="${d.id}"`, "Desconectar", true),
+  desconectar2: async d => { await api("POST", "/api/admin/acessos/encerrar", { id: +d.id }); await depois("Pessoa desconectada."); },
+  todosfora: () => confirmar("Desconectar todos?", "Todos precisam entrar de novo, menos você neste aparelho. Motoristas transmitindo uma viagem continuam conectados. Os PINs e as senhas não mudam: se desconfia de um deles, gere outro em Pessoas.", "todosfora2", "", "Desconectar todos", true),
+  todosfora2: async () => { const r = await api("POST", "/api/admin/desconectar"); await depois(pl(r.pessoas, "pessoa desconectada", "pessoas desconectadas") + "."); },
+  passar: () => abrir(`<h2 id="folha-titulo">Passar o Master</h2><p>A pessoa escolhida passa a controlar os Ajustes e os administradores. Você continua como Administrador, e só ela poderá devolver o comando.</p>
+    <form data-f="passar">${campoSel("id", "Novo Master", [["", "Escolha a pessoa"], ...dados.outros.map(p => [String(p.id), p.nome])], "", "required")}${campoSenha()}${err}<button class="pri risco">Passar o Master</button></form>${btn("fechar", "Cancelar")}`),
   restaurar: d => abrir(`<h2 id="folha-titulo">Restaurar a cópia de ${esc(d.q)}?</h2><p>Os dados voltam a ser como eram nesse momento. O que foi feito depois se perde:</p><ul class="perdas"><li>cadastros e programações</li><li>presenças marcadas</li><li>bloqueios e ajustes</li></ul><p class="explica">Pessoas excluídas depois da cópia voltam a aparecer, e todos entram de novo com o PIN ou a senha daquele momento. Antes de restaurar, o sistema guarda uma cópia do estado atual, para você poder voltar atrás.</p>
     <form data-f="restaurar" data-n="${esc(d.n)}"><label>Sua senha atual<input name="senha" type="password" autocomplete="current-password" maxlength="200" required></label>${err}<button class="pri risco">Restaurar esta cópia</button></form>${btn("fechar", "Cancelar")}`),
   desbloquear: d => { const b = dados.bloqueios.find(b => b.id === +d.id); confirmar("Remover este bloqueio?", `${b.motivo}, ${periodo(b)}. O ônibus volta a rodar nesses dias, o que já estava programado volta a valer e os alunos são avisados.`, "desbloquear2", `data-id="${b.id}"`, "Remover bloqueio", true); },
   desbloquear2: async d => { const r = await api("DELETE", "/api/admin/bloqueios/" + d.id); await depois(`Bloqueio removido. ${pl(r.avisados, "pessoa avisada", "pessoas avisadas")}.`); },
 };
 const FORMS = {
-  entrar: async f => { f.senha.type = "password"; f.querySelector("[data-a=ver]").innerHTML = svg(OLHO); await api("POST", "/api/entrar", { cpf: f.cpf.value, senha: f.senha.value }); await iniciar(true); },
+  entrar: async f => { f.senha.type = "password"; f.querySelector("[data-a=ver]").innerHTML = svg(OLHO); await api("POST", "/api/entrar", { cpf: f.cpf.value, senha: f.senha.value }).catch(async e => { await recusado(f, e); throw e; }); await iniciar(true); },
   configurar: async f => { await api("POST", "/api/configurar", { codigo: f.codigo.value, nome: f.nome.value, cpf: f.cpf.value, senha: f.senha.value }); await iniciar(); },
   pin: async f => {
     if (f.novo.value !== f.novo2.value) throw new Error("Digite o mesmo valor nos dois campos.");
@@ -1031,11 +1075,11 @@ const FORMS = {
     d.periodos = [...f.querySelectorAll("[name=periodos]:checked")].map(x => x.value);
     if (f.dataset.id) {
       const p = dados.pessoas.find(p => p.id === +f.dataset.id);
-      if (p.papel === "aluno" && (d.valido_ate || null) !== p.valido_ate) { await api("POST", `/api/admin/pessoas/${p.id}/renovar`, { ate: d.valido_ate || null }); p.valido_ate = d.valido_ate || null; }
+      if (p.papel === "aluno" && pode("renovar") && (d.valido_ate || null) !== p.valido_ate) { await api("POST", `/api/admin/pessoas/${p.id}/renovar`, { ate: d.valido_ate || null }); p.valido_ate = d.valido_ate || null; }
       await api("PUT", "/api/admin/pessoas/" + f.dataset.id, d); return depois("Cadastro salvo."); }
     const r = await api("POST", "/api/admin/pessoas", d);
     if (!r.pin && !r.padrao) return depois(`${d.nome} tem mais um cadastro e entra com o mesmo PIN ou senha que já usa.`);
-    await desenhar(); mostrarPin(d.nome, r);
+    await desenhar(); mostrarPin(d.nome, r, d.papel);
   },
   bloqueio: async f => { const r = await api("POST", "/api/admin/bloqueios", { de: f.de.value, ate: f.ate.value, motivo: f.motivo.value, anual: f.anual.value === "1" }); await depois(`${f.anual.value === "1" ? "Data bloqueada todos os anos" : "Período bloqueado"}. ${pl(r.avisados, "pessoa avisada", "pessoas avisadas")}.`); },
   feriado: async f => {
@@ -1050,17 +1094,71 @@ const FORMS = {
   },
   avisovarios: async f => { const r = await api("POST", "/api/admin/comunicados", { ids: recebem().map(p => p.id), titulo: f.titulo.value, texto: f.texto.value }); await fimLote(`Aviso enviado para ${pl(r.enviados, "pessoa", "pessoas")}.`); },
   comunicado: async f => { const r = await api("POST", "/api/admin/comunicados", { dest: f.dest.value, titulo: f.titulo.value, texto: f.texto.value }); await depois(`Comunicado publicado para ${pl(r.enviados, "pessoa", "pessoas")}.`); },
+  // Cada parte dos Ajustes envia só os campos que tem; o resto continua como está.
   config: async f => {
-    const c = { prazos: {}, responsavel: f.responsavel.value, contato: f.contato.value, retencaoMeses: +f.retencao.value, toleranciaRastreio: +f.tolerancia.value, termo: f.termo.value };
-    for (const t of T) { c.prazos[t] = {}; for (const d of ["ida", "volta"]) {
-      const g = n => f.elements[`${n}.${t}.${d}`].value;
-      c.prazos[t][d] = { hora: g("hora"), vespera: g("vesp") === "1" };
-    } }
+    const c = {}, tem = f.elements;
+    if (tem.termo) {
+      c.termo = f.termo.value; c.prazos = {}; c.pausa = { ativa: f.pausa.checked, recado: f.recado.value };
+      c.toleranciaRastreio = +f.tolerancia.value;
+      for (const t of T) { c.prazos[t] = {}; for (const d of ["ida", "volta"]) {
+        const g = n => tem[`${n}.${t}.${d}`].value;
+        c.prazos[t][d] = { hora: g("hora"), vespera: g("vesp") === "1" };
+      } }
+    }
+    if (tem.pinInicial) {
+      c.pinInicial = tem.pinInicial.value; c.acesso = {}; c.permissoes = Object.fromEntries(PODERES.map(([x]) => [x, tem["pode." + x].checked]));
+      for (const p in LIMITE_ACESSO) c.acesso[p] = +tem["tempo." + p].value * (tem["unid." + p].value === "d" ? 24 : 1);
+    }
+    if (tem.retencao) c.retencaoMeses = +f.retencao.value;
     await api("PUT", "/api/admin/config", c);
-    est.privacidade = { responsavel: c.responsavel, contato: c.contato, retencaoMeses: c.retencaoMeses };
+    if (c.retencaoMeses) est.privacidade.retencaoMeses = c.retencaoMeses;
+    if (c.pausa) est.pausa = c.pausa.ativa ? c.pausa.recado : null;
+    if (c.pinInicial) est.pinCpf = c.pinInicial === "cpf";
     await depois("Ajustes salvos.");
   },
+  registro: async f => { const l = await buscaRegistro(); $("#registro").innerHTML = linhasRegistro(l) + maisRegistro(l) || "Nada encontrado. Mude o nome ou as datas."; },
+  baixarcopia: async f => {
+    const r = await api("POST", "/api/admin/copias/baixar", { nome: f.dataset.n, senha: f.senha.value }), l = document.createElement("a");
+    l.href = URL.createObjectURL(new Blob([r.base64 ? Uint8Array.from(atob(r.base64), x => x.charCodeAt(0)) : r.texto]));
+    l.download = r.nome; l.click();
+    setTimeout(() => URL.revokeObjectURL(l.href), 60000);
+    fechar(); avisar("Cópia baixada. Guarde o arquivo em lugar seguro.");
+  },
+  passar: async f => { await api("POST", "/api/admin/master", { id: +f.elements.id.value, senha: f.senha.value }); fechar(); v.ajuste = "regras"; await iniciar(); avisar("Pronto. Agora você é Administrador."); },
 };
+// Entrada: o CPF é conferido assim que fica completo; o PIN, só depois de tocar em Entrar.
+const soNumeros = t => t.replace(/\D/g, ""), consultas = new Map();
+function cpfCerto(n) {
+  const dig = k => { let s = 0; for (let i = 0; i < k; i++) s += +n[i] * (k + 1 - i); return s * 10 % 11 % 10; };
+  return n.length === 11 && !/^(\d)\1+$/.test(n) && dig(9) === +n[9] && dig(10) === +n[10];
+}
+// true: tem cadastro; false: não tem; null: sem resposta (internet ou limite de consultas).
+function consultarCpf(n) {
+  if (!cpfCerto(n)) return Promise.resolve(false);
+  if (!consultas.has(n)) consultas.set(n, api("POST", "/api/cpf", { cpf: n }).then(r => typeof r.cadastrado === "boolean" ? r.cadastrado : null, () => null).then(r => { if (!r) consultas.delete(n); return r; }));
+  return consultas.get(n);
+}
+const erroCpf = n => cpfCerto(n) ? "CPF não cadastrado. Confira os números ou procure a Sec. de Educação." : "CPF inválido. Confira os números.";
+function tremer(f, campos, msg) {
+  for (const c of [f.cpf, f.senha]) c.removeAttribute("aria-invalid");
+  for (const c of campos) {
+    const x = c.closest(".olho") || c;
+    c.setAttribute("aria-invalid", "true");
+    x.classList.remove("treme"); void x.offsetWidth; x.classList.add("treme"); // recomeça a cada vez
+  }
+  f.querySelector(".erro").textContent = msg;
+}
+async function conferirCpf(f) {
+  const n = soNumeros(f.cpf.value);
+  if (n.length < 11) return;
+  if (await consultarCpf(n) === false && f.isConnected && soNumeros(f.cpf.value) === n) tremer(f, [f.cpf], erroCpf(n));
+}
+async function recusado(f, e) {
+  if (!/^CPF ou PIN incorreto/.test(e.message)) return;
+  const n = soNumeros(f.cpf.value), tem = await consultarCpf(n);
+  if (tem !== null) e.message = tem ? "PIN incorreto. Confira e tente de novo." : erroCpf(n);
+  tremer(f, tem === null ? [f.cpf, f.senha] : [tem ? f.senha : f.cpf], e.message);
+}
 // Leva até o campo com problema e marca em vermelho.
 function apontar(f, msg) {
   const [n] = [["cpf", /CPF/], ["nome", /nome/i], ["tel", /telefone/i], ["periodos", /per[ií]odo/i], ["valido_ate", /validade/i]].find(([n, r]) => r.test(msg) && f.elements[n]) || [];
@@ -1096,8 +1194,19 @@ const cpf = t => t.replace(/\D/g, "").slice(0, 11).replace(/(\d{3})(?=\d)/, "$1.
 const tel = t => t.replace(/\D/g, "").slice(0, 11).replace(/^(\d{2})(?=\d)/, "($1) ").replace(/(\d)(?=\d{4}$)/, "$1-");
 document.addEventListener("input", e => {
   const t = e.target;
+  const entrada = t.form?.dataset.f === "entrar" && t.form;
+  if (entrada && (t.name === "cpf" || t.hasAttribute("aria-invalid"))) { for (const x of entrada.querySelectorAll("[aria-invalid]")) x.removeAttribute("aria-invalid"); entrada.querySelector(".erro").textContent = ""; }
   t.removeAttribute("aria-invalid");
-  if ("cpf" in t.dataset) t.value = cpf(t.value);
+  if ("cpf" in t.dataset) {
+    // O cursor fica onde a pessoa está mexendo, para trocar só o número errado.
+    const antes = soNumeros(t.value.slice(0, t.selectionStart)).length, novo = cpf(t.value);
+    if (novo !== t.value) {
+      t.value = novo;
+      let i = 0; for (let k = 0; k < antes && i < novo.length; i++) if (/\d/.test(novo[i])) k++;
+      if (document.activeElement === t) t.setSelectionRange(i, i);
+    }
+    if (entrada) conferirCpf(entrada);
+  }
   if ("tel" in t.dataset) t.value = tel(t.value);
   if ("num" in t.dataset) t.value = t.value.replace(/\D/g, "");
   if (t.id === "inc-busca") {
@@ -1153,6 +1262,7 @@ async function conferir(voltou) {
   if (document.hidden || !est.hoje) return;
   if (tela === "inicio" && est.eu) pintarTrilha();
   const id = est.eu?.id, r = await pedir("GET", "/api/estado").then(r => r.json()).catch(() => null);
+  if (id) if (r?.eu === null && est.eu?.id === id) { fechar(); await iniciar(); return avisar("Seu tempo de acesso terminou. Entre de novo."); }
   // Em outro dia, recarrega as datas.
   if (voltou && r?.hoje && r.hoje !== est.hoje && !folha.open) return iniciar();
   if (!id || est.eu?.trocar || !r?.eu || r.eu.id !== id || est.eu?.id !== id || r.naoLidas === est.naoLidas) return;
